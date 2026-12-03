@@ -334,9 +334,15 @@ export function zonePlace(tz) {
   return { id: 'tz:' + tz, name: city, country: tz, tz, lat: null, lon: null, codes: [] };
 }
 
+// True if this browser knows the zone (a share link can name one an older browser lacks)
+export function isValidZone(tz) {
+  if (typeof tz !== 'string' || !tz) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+}
+
 export function placeById(id) {
-  if (!id) return null;
-  if (id.startsWith('tz:')) return zonePlace(id.slice(3));
+  if (!id || typeof id !== 'string') return null;
+  if (id.startsWith('tz:')) return isValidZone(id.slice(3)) ? zonePlace(id.slice(3)) : null;
   return cityById(id);
 }
 
@@ -387,6 +393,6 @@ export function searchPlaces(query, limit = 8) {
 export function guessHome() {
   let tz = null;
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* ignore */ }
-  if (!tz) return null;
+  if (!isValidZone(tz)) return null;
   return CITIES.find((c) => c.tz === tz) || zonePlace(tz);
 }

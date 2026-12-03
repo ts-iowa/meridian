@@ -1,7 +1,7 @@
 // Run with: node tests/engine.test.mjs
 import assert from 'node:assert/strict';
-import { buildPlan, chooseShift, alertness, alertLabel, norm12 } from '../js/engine.js';
-import { cityById, CITIES, searchPlaces } from '../js/cities.js';
+import { buildPlan, chooseShift, alertness, alertLabel, norm12, MELATONIN_DOSE } from '../js/engine.js';
+import { cityById, CITIES, searchPlaces, placeById } from '../js/cities.js';
 import { offsetHours, zonedToUtc, localMinutes, localDateISO, addDaysISO, HOUR } from '../js/tz.js';
 import { sunTimes } from '../js/sun.js';
 import { buildIcs } from '../js/ics.js';
@@ -256,6 +256,27 @@ test('calendar export is valid iCalendar', () => {
   const ends = lines.filter((l) => l === 'END:VEVENT').length;
   assert.equal(begins, ends);
   assert.ok(begins > 10);
+  const uids = ics.replace(/\r\n /g, '').split('\r\n').filter((l) => l.startsWith('UID:'));
+  assert.equal(uids.length, begins, 'every event has a UID');
+  assert.equal(new Set(uids).size, uids.length, 'UIDs are unique');
+  assert.ok(uids.every((u) => u.endsWith('@ts-iowa.github.io')), 'UIDs use the site domain');
+  // the same plan exported again keeps the same event IDs, so calendars update instead of duplicating
+  const again = buildIcs(p, { fT: (tz, t) => new Date(t).toISOString().slice(11, 16), shortName: (x) => x.name });
+  assert.deepEqual(again.replace(/\r\n /g, '').split('\r\n').filter((l) => l.startsWith('UID:')), uids);
+});
+
+test('melatonin dose wording is the same everywhere', () => {
+  const p = plan('chicago-united-states', 'london-united-kingdom', '2026-10-10', '18:00', '2026-10-11', '07:30');
+  const ics = buildIcs(p, { fT: (tz, t) => new Date(t).toISOString().slice(11, 16), shortName: (x) => x.name }).replace(/\r\n /g, '');
+  assert.ok(p.out.melatonin.length > 0, 'eastward 6 h trip includes melatonin');
+  assert.ok(ics.includes(MELATONIN_DOSE.replace(/;/g, '\\;')), 'calendar uses the shared dose text');
+  assert.ok(!/3 mg/.test(ics), 'no stray 3 mg maximum');
+});
+
+test('unknown time zones in a share link are rejected, not thrown', () => {
+  assert.equal(placeById('tz:Not/AZone'), null);
+  assert.equal(placeById('tz:Asia/Tokyo').tz, 'Asia/Tokyo');
+  assert.equal(placeById('no-such-city'), null);
 });
 
 test('a DST change overnight still wakes you at your usual local time', () => {

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ts-iowa.github.io/meridian/sitemap.xml

@@ -1,12 +1,27 @@
-// Offline support: network first (so updates show up immediately), cache as the offline fallback.
-const VERSION = 'meridian-v13';
+// Offline support. Network first, so new deploys show up right away, but with a short timeout so a
+// slow connection (plane or hotel Wi-Fi) falls back to the cached copy instead of hanging. Only
+// genuine responses from this site are cached, so a Wi-Fi sign-in page can't replace the app.
+const VERSION = 'meridian-v14';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'js/ui.js', 'js/engine.js', 'js/tz.js', 'js/sun.js',
   'js/cities.js', 'js/ics.js', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png',
+  'fonts/fraunces-latin.woff2', 'fonts/fraunces-latin-ext.woff2', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2',
 ];
+const TIMEOUT_MS = 3000;
+
+// What a real response for each kind of request must be (a sign-in page answers everything with HTML)
+const EXPECT = { document: 'text/html', script: 'javascript', style: 'text/css', manifest: 'json' };
+
+function cacheable(req, res) {
+  if (!res || !res.ok || res.type !== 'basic' || res.redirected) return false;
+  const want = EXPECT[req.mode === 'navigate' ? 'document' : req.destination];
+  return !want || (res.headers.get('content-type') || '').includes(want);
+}
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -18,20 +33,27 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (!sameOrigin && !isFont) return;
-  const key = sameOrigin && req.mode === 'navigate' ? 'index.html' : req;
-  e.respondWith(caches.open(VERSION).then(async (cache) => {
-    try {
-      // revalidate with the server every time (cheap 304s) so new deploys show up immediately
-      const res = await fetch(req, sameOrigin ? { cache: 'no-cache' } : undefined);
-      if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone());
-      return res;
-    } catch {
-      const cached = await cache.match(key, { ignoreSearch: sameOrigin });
-      return cached || Response.error();
+  if (new URL(req.url).origin !== self.location.origin) return;
+  const key = req.mode === 'navigate' ? 'index.html' : req;
+
+  // revalidate with the server (cheap 304s); a slow answer still refreshes the cache for next time
+  let saved = null;
+  const network = fetch(req, { cache: 'no-cache' }).then((res) => {
+    if (cacheable(req, res)) {
+      const copy = res.clone();
+      saved = caches.open(VERSION).then((c) => c.put(key, copy));
     }
-  }));
+    return res;
+  });
+  e.waitUntil(network.then(() => saved, () => null).catch(() => null));
+
+  e.respondWith((async () => {
+    const timeout = new Promise((resolve) => { setTimeout(resolve, TIMEOUT_MS, null); });
+    const res = await Promise.race([network, timeout]).catch(() => null);
+    if (res && cacheable(req, res)) return res;
+    const cached = await caches.match(key, { ignoreSearch: true, cacheName: VERSION });
+    if (cached) return cached;
+    if (res) return res; // e.g. a real 404
+    return network.catch(() => Response.error()); // nothing cached yet: keep waiting
+  })());
 });

@@ -19,7 +19,7 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 | **Flight plan** | In-flight sleep and wake windows lined up with destination night |
 | **"Right now" panel** | Open it mid-trip to see what to do at this moment and what's next |
 | **Take it with you** | Calendar export (.ics) with reminders, a share link (the whole trip is in the URL), print/PDF, and offline use as an installable web app |
-| **Private** | Everything is computed in the browser. No accounts, no tracking |
+| **Private** | Everything is computed in the browser. No accounts, no tracking, no third-party requests (fonts are self-hosted) |
 
 ## The model (CDC / AASM aligned)
 
@@ -44,7 +44,10 @@ js/cities.js            ~300 cities with time zones, coordinates and airport cod
 js/ics.js               calendar export
 js/ui.js                form, rendering, share link, "right now" panel
 sw.js, manifest.webmanifest   offline support / installable app
-tests/engine.test.mjs   engine tests
+fonts/                  self-hosted Fraunces and Inter (SIL OFL, see fonts/OFL.txt)
+icons/                  app icons, social preview image, install screenshots
+404.html, robots.txt, sitemap.xml   hosting extras
+tests/engine.test.mjs   engine tests (run on every push by .github/workflows/test.yml)
 ```
 
 ## Run locally
@@ -52,12 +55,28 @@ tests/engine.test.mjs   engine tests
 ```sh
 python3 -m http.server 8000
 # open http://localhost:8000
-node tests/engine.test.mjs
+npm test        # needs Node 20+; same as: node tests/engine.test.mjs
 ```
 
 ## Deploy
 
-Push to GitHub, then go to **Settings → Pages → Deploy from a branch → `main` / root**. The `.nojekyll` file makes Pages serve the files exactly as they are.
+Push to GitHub, then go to **Settings → Pages → Deploy from a branch → `main` / root**. The `.nojekyll` file makes Pages serve the files exactly as they are. The site is served at <https://ts-iowa.github.io/meridian/>.
+
+When you change a cached file, bump `VERSION` in `sw.js` so installed copies pick up the new shell.
+
+### Moving to a custom domain
+
+The site's address appears in a few places. Update them all together:
+
+- `index.html`: `rel="canonical"`, `og:url`, `og:image`
+- `404.html`: the "Go to the planner" link
+- `sitemap.xml` and `robots.txt`
+- `js/ics.js`: `UID_DOMAIN`, and the matching check in `tests/engine.test.mjs`
+- add a `CNAME` file containing the domain
+
+## License
+
+Code: [MIT](LICENSE). Fonts: SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)).
 
 ## Disclaimer
 

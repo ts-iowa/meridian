@@ -22,6 +22,8 @@ export const CBT_BEFORE_WAKE = 3; // hours
 export const LONG_WAY_THRESHOLD = 9;
 // Melatonin evidence is for trips across 5 or more time zones (Cochrane review).
 export const MELATONIN_MIN_ZONES = 5;
+// Dose wording shown everywhere melatonin appears (CDC Yellow Book). Keep the page's protocol text in step.
+export const MELATONIN_DOSE = '0.5–1 mg is usually enough; don\'t take more than 5 mg';
 const SLOT = 15 * MIN;
 const MAX_POST_DAYS = 14;
 

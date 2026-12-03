@@ -7,15 +7,22 @@
   <meta name="description" content="A free, personalised jet lag plan: when to sleep, seek or avoid light, take melatonin and drink coffee, from the days before you fly until your body clock catches up.">
   <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1424" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ts-iowa.github.io/meridian/">
+  <meta property="og:site_name" content="Meridian">
   <meta property="og:title" content="Meridian · Jet Lag Planner">
   <meta property="og:description" content="Personalised light, sleep, melatonin and caffeine timing for any trip.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ts-iowa.github.io/meridian/">
+  <meta property="og:image" content="https://ts-iowa.github.io/meridian/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Meridian jet lag planner: land on local time.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script>
     // apply saved theme before paint
@@ -275,9 +282,9 @@
         <div id="now-box"></div>
         <div id="event-box"></div>
 
-        <div class="leg-tabs" id="leg-tabs" role="tablist" hidden>
-          <button type="button" role="tab" aria-selected="true" data-leg="out">Outbound</button>
-          <button type="button" role="tab" aria-selected="false" data-leg="return">Return home</button>
+        <div class="seg leg-switch" id="leg-tabs" role="radiogroup" aria-label="Which flight to show" hidden>
+          <label><input type="radio" name="leg" value="out" checked><span>Outbound</span></label>
+          <label><input type="radio" name="leg" value="return"><span>Return home</span></label>
         </div>
 
         <section class="card schedule-card" aria-labelledby="schedule-title">
@@ -337,7 +344,7 @@
         </div>
         <div class="card sci-card">
           <h3>2 · Timing is everything</h3>
-          <p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong>. Get it the wrong way round and you adjust in the wrong direction.</p>
+          <p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong><a class="ref" href="#ref-7">[7]</a>. Get it the wrong way round and you adjust in the wrong direction.</p>
           <figure class="prc" aria-label="Diagram: light before the body's temperature low point shifts the clock later; light after it shifts the clock earlier.">
             <svg viewBox="0 0 320 120" role="img">
               <title>Light before the temperature low point delays the clock; light after it advances the clock</title>
@@ -426,7 +433,7 @@
         <details><summary>Why no melatonin for westward trips or short hops?</summary><p>The evidence for melatonin is strongest for eastward flights across 5 or more time zones, taken at bedtime at your destination<a class="ref" href="#ref-5">[5]</a>. After flying west, a bedtime dose falls in your body's late night and can work against the later shift you need<a class="ref" href="#ref-3">[3]</a>. Taking it in the middle of the night to shift later is untested in jet lag studies<a class="ref" href="#ref-6">[6]</a>, so the plan relies on evening light and dim mornings instead. If you keep waking too early after a westward trip, ask your doctor what might help.</p></details>
         <details><summary>Who should be careful with melatonin or light boxes?</summary><p>Talk to your doctor first<a class="ref" href="#ref-4">[4]</a>. Melatonin is generally not advised during pregnancy or breastfeeding, for children, with other medicines unless supervised, or before driving until you know how it affects you. Bright light boxes need care with eye disease, light-sensitising medicines, migraines or bipolar disorder<a class="ref" href="#ref-6">[6]</a>.</p></details>
         <details><summary>What about sleeping pills?</summary><p>Short-acting prescription sleep aids are an option to discuss with your doctor for jet lag insomnia<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-2">[2]</a>. Avoid antihistamine sleep aids and long-acting sedatives, especially on the plane<a class="ref" href="#ref-1">[1]</a>.</p></details>
-        <details><summary>Is my data stored anywhere?</summary><p>No. Everything is calculated in your browser. Your last trip is remembered on this device only (use "New plan" to clear it), and the share link holds your trip details in the URL itself.</p></details>
+        <details><summary>Is my data stored anywhere?</summary><p>No. Everything is calculated in your browser and nothing is sent to a server. This device remembers your last trip until it ends (use "Start a new plan" to clear it sooner), the steps you've ticked off in that plan, and your display choices (light or dark, 12- or 24-hour clock, table or timeline). The share link holds your trip details in the URL itself, so anyone you send it to can see them.</p></details>
         <details><summary>Does it work offline?</summary><p>Yes. After your first visit the planner is cached, so you can open your plan on the plane. On a phone, use "Add to Home Screen" to install it like an app.</p></details>
         <details><summary>How accurate is this?</summary><p>It uses well-established rules about how light shifts the body clock, with average rates. People vary, and field evidence for timed light is still limited<a class="ref" href="#ref-3">[3]</a>, so treat the times as a guide and not to the minute. If you feel you're adjusting faster or slower, trust your body.</p></details>
       </div>
@@ -451,6 +458,7 @@
     <div class="wrap footer-inner">
       <p><strong>Meridian</strong> is a free jet lag planner. Calculations run entirely in your browser.</p>
       <p class="muted">For general information only, not medical advice. Based on CDC and AASM guidance (<a href="#references">see references</a>). Melatonin is a dietary supplement and not FDA-regulated.</p>
+      <p class="muted"><a href="https://github.com/ts-iowa/meridian/issues">Report a problem</a> · <a href="https://github.com/ts-iowa/meridian">Source code</a> (MIT licence)</p>
     </div>
   </footer>
 

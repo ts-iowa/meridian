@@ -3,7 +3,7 @@ import {
   HOUR, MIN, offsetHours, zonedToUtc, localDateISO, localMinutes, addDaysISO,
   daysBetweenISO, parseHM, formatOffset,
 } from './tz.js';
-import { buildPlan, chooseShift, norm12, resolveTimes } from './engine.js';
+import { buildPlan, chooseShift, norm12, resolveTimes, MELATONIN_DOSE } from './engine.js';
 import { buildIcs } from './ics.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -71,7 +71,11 @@ const els = {
 };
 
 const radio = (name) => ($(`input[name="${name}"]:checked`) || {}).value;
-const setRadio = (name, value) => { const r = $(`input[name="${name}"][value="${value}"]`); if (r) r.checked = true; };
+// compare values instead of building a selector from them (they can come from a share link)
+const setRadio = (name, value) => {
+  const r = $$(`input[name="${name}"]`).find((x) => x.value === String(value));
+  if (r) r.checked = true;
+};
 
 function setPlace(which, place) {
   state[which] = place;
@@ -107,13 +111,18 @@ function readForm() {
   };
 }
 
+// Fill the form from a share link or the saved trip. Returns false if a place couldn't be found.
 function writeForm(v) {
-  if (v.f) { const p = placeById(v.f); if (p) setPlace('from', p); }
-  if (v.t) { const p = placeById(v.t); if (p) setPlace('to', p); }
-  const set = (el, val) => { if (val != null && val !== '') el.value = val; };
+  let placesOk = true;
+  for (const [key, which] of [['f', 'from'], ['t', 'to']]) {
+    if (!v[key]) continue;
+    const p = placeById(v[key]);
+    if (p) setPlace(which, p); else placesOk = false;
+  }
+  const set = (el, val) => { if (typeof val === 'string' && val !== '') el.value = val; };
   set(els.depDate, v.dd); set(els.depTime, v.dt); set(els.arrDate, v.ad); set(els.arrTime, v.at);
   set(els.durH, v.dh); set(els.durM, v.dm); set(els.bed, v.b); set(els.wake, v.w);
-  els.retDate.value = v.rd || ''; set(els.retTime, v.rt); set(els.evDate, v.ed); set(els.evTime, v.et);
+  els.retDate.value = typeof v.rd === 'string' ? v.rd : ''; set(els.retTime, v.rt); set(els.evDate, v.ed); set(els.evTime, v.et);
   if (v.am) setRadio('arr-mode', v.am === 'd' ? 'duration' : 'arrival');
   if (v.p != null) setRadio('prep', v.p);
   if (v.g) setRadio('goal', v.g);
@@ -121,6 +130,7 @@ function writeForm(v) {
   if (v.c != null) els.caf.checked = v.c !== '0';
   syncModes();
   updatePreview();
+  return placesOk;
 }
 
 function toInput(v) {
@@ -376,7 +386,7 @@ function renderResults() {
   $('#habits').innerHTML = habitsHTML(plan);
   renderEvent();
   $('#leg-tabs').hidden = !plan.ret;
-  $$('#leg-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.leg === state.leg)));
+  setRadio('leg', state.leg);
   renderLeg();
   renderNow();
 }
@@ -496,7 +506,7 @@ function renderProgress(leg) {
   const y = (v) => padT + ih - (v / target) * ih;
   const ticks = [0, target / 2, target].map((v) => Math.round(v * 2) / 2);
   const shortLbl = (r) => r.kind === 'prep' ? `−${r.of - r.index + 1}` : r.kind === 'departure' ? '✈' : String(r.index);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of body-clock shift per day">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Bar chart of body-clock shift per day. Focus a bar for its value.">`;
   for (const t of ticks) svg += `<line class="pc-grid" x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}"/><text class="pc-axis" x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
   data.forEach(({ r, v }, i) => {
     const x = padL + band * i + (band - bw) / 2;
@@ -507,8 +517,8 @@ function renderProgress(leg) {
     const path = h > 0.5
       ? `M${x} ${y(0)} V${top + rr} Q${x} ${top} ${x + rr} ${top} H${x + bw - rr} Q${x + bw} ${top} ${x + bw} ${top + rr} V${y(0)} Z`
       : `M${x} ${y(0) - 1} H${x + bw} V${y(0)} H${x} Z`;
-    const tip = `<b>${esc(fDiso(r.date))}</b> · ${esc(kindLabel(r))}<br>${fHours(v)} of ${fHours(target)} shifted`;
-    svg += `<rect class="pc-hit" x="${padL + band * i}" y="${padT}" width="${band}" height="${ih}" data-tip="${esc(tip)}" tabindex="0"/>`;
+    const tip = `${fDiso(r.date)} · ${kindLabel(r)}\n${fHours(v)} of ${fHours(target)} shifted`;
+    svg += `<rect class="pc-hit" x="${padL + band * i}" y="${padT}" width="${band}" height="${ih}" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip.replace('\n', ': '))}" tabindex="0"/>`;
     svg += `<path class="pc-bar ${cls}" d="${path}" pointer-events="none"/>`;
     if (band >= 18 || i % 2 === 0) svg += `<text class="pc-axis" x="${x + bw / 2}" y="${H - padB + 16}" text-anchor="middle">${shortLbl(r)}</text>`;
   });
@@ -778,7 +788,7 @@ function buildActions(leg, r) {
       why: w.hold ? 'Light now would start shifting you off home time.' : 'Light now would shift your clock the wrong way.',
     });
   }
-  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: '0.5–1 mg is usually enough (max 3 mg), 30–60 min before bed. Ask your doctor first.', why: 'Taken in the evening before your new bedtime, melatonin helps shift your clock earlier and helps you sleep.', key: 'mel' + m.at });
+  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: `30–60 min before bed. ${MELATONIN_DOSE}. Ask your doctor first.`, why: 'Taken in the evening before your new bedtime, melatonin helps shift your clock earlier and helps you sleep.', key: 'mel' + m.at });
   for (const c of r.caffeine) push(c.at, { cls: '', ic: 'coffee', title: 'Last caffeine', key: 'caf' + c.at });
   for (const bd of r.beds) {
     let note = '';
@@ -966,7 +976,7 @@ function fillPrintSheet() {
   rules.push(`<b>On the plane:</b> switch to ${esc(to)} time; eat and sleep on it.`);
   if (s.strategy !== 'home') rules.push(`<b>After landing:</b> stay up until bedtime; naps 20–30 min max.`);
   const extras = [];
-  if (out.melatonin.length) extras.push('melatonin (optional; 0.5–1 mg is usually enough) 30–60 min before bed where listed; ask your doctor');
+  if (out.melatonin.length) extras.push(`melatonin (optional; ${MELATONIN_DOSE}) 30–60 min before bed where listed; ask your doctor`);
   if (plan.input.caffeine) extras.push('caffeine fine in local daytime, none within 6 h of bed');
   if (extras.length) rules.push(`<b>Also:</b> ${extras.join('; ')}.`);
   if (plan.event) rules.push(`<b>Event ${fD(s.dest.tz, plan.event.eventUtc)} ${fT(s.dest.tz, plan.event.eventUtc)}:</b> body clock ~${fBodyClock(plan.event.bodyHour)} (${plan.event.label.text.toLowerCase()}).`);
@@ -1017,12 +1027,22 @@ function build({ scroll = true } = {}) {
   state.leg = 'out';
   const qs = paramsString(v);
   state.paramsKey = hash(qs);
+  pruneDone(state.paramsKey);
   store.set('meridian-last', v);
   try { history.replaceState(null, '', `${location.pathname}?${qs}`); } catch { /* file:// etc */ }
   els.results.hidden = false;
   renderResults();
   if (scroll) els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return true;
+}
+
+// Keep only the checkmarks for the plan on screen, so storage doesn't grow with every trip
+function pruneDone(key) {
+  const done = store.get('meridian-done', {});
+  if (!done || typeof done !== 'object') { store.remove('meridian-done'); return; }
+  const keys = Object.keys(done);
+  const kept = keys.filter((k) => k.startsWith(`${key}|`));
+  if (kept.length !== keys.length) store.set('meridian-done', Object.fromEntries(kept.map((k) => [k, done[k]])));
 }
 
 function hash(s) {
@@ -1118,7 +1138,7 @@ function defaults() {
 function setupTooltip() {
   const tip = $('#tooltip');
   const show = (el, x, y) => {
-    tip.innerHTML = el.dataset.tip;
+    tip.textContent = el.dataset.tip; // plain text; line breaks come from "\n" (white-space: pre-line)
     tip.hidden = false;
     const r = tip.getBoundingClientRect();
     let left = x + 12; let top = y + 14;
@@ -1144,6 +1164,35 @@ function setupTooltip() {
 
 function applyThemeLabel() {
   $('#clock-label').textContent = prefs.clock24 ? '24h' : '12h';
+}
+
+// Open the trip from a share link, else the trip saved on this device. A link or saved value that
+// can't be read (cut short, or a time zone this browser doesn't know) falls back to an empty form.
+function restoreTrip() {
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  if (params.f && params.t) {
+    try {
+      if (!writeForm(params)) throw new Error('unknown place');
+      build({ scroll: true }); // on bad dates/times the form shows the error and stays filled in
+    } catch {
+      resetPlan();
+      showError('This plan link couldn\'t be opened. It may have been cut short, or it names a place this browser doesn\'t recognise. Enter your trip below.');
+      toast('That plan link couldn\'t be opened.');
+    }
+    return;
+  }
+  const last = store.get('meridian-last');
+  if (last && typeof last === 'object' && last.f && last.t) {
+    try {
+      const ok = writeForm(last) && build({ scroll: false });
+      const over = ok && Date.now() > (state.plan.ret || state.plan.out).legEnd;
+      if (!ok || over) resetPlan(); // unreadable, or the trip has ended: start fresh
+    } catch {
+      resetPlan();
+    }
+    return;
+  }
+  defaults();
 }
 
 function init() {
@@ -1196,13 +1245,10 @@ function init() {
     syncExpandLabel();
   });
   $('#days')?.addEventListener('toggle', syncExpandLabel, true);
-  $('#leg-tabs')?.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-leg]');
-    if (!b) return;
-    state.leg = b.dataset.leg;
-    $$('#leg-tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  $$('input[name="leg"]').forEach((r) => r.addEventListener('change', () => {
+    state.leg = r.value === 'return' ? 'return' : 'out';
     renderLeg();
-  });
+  }));
   $('#days')?.addEventListener('change', (e) => {
     const cb = e.target.closest('.act-check');
     if (!cb) return;
@@ -1227,17 +1273,7 @@ function init() {
     if (state.plan) renderResults();
   });
 
-  const params = Object.fromEntries(new URLSearchParams(location.search));
-  if (params.f && params.t) {
-    writeForm(params);
-    build({ scroll: true });
-  } else {
-    const last = store.get('meridian-last');
-    if (last && last.f && last.t) {
-      writeForm(last);
-      build({ scroll: false });
-    } else defaults();
-  }
+  restoreTrip();
   syncModes();
   updateHints();
   setInterval(() => { if (state.plan) renderNow(); }, 60000);
