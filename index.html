@@ -247,6 +247,7 @@
         <div class="form-actions">
           <button type="submit" class="btn btn-primary" id="build-btn">Build my plan <svg class="ic"><use href="#i-arrow"/></svg></button>
           <button type="button" class="btn btn-ghost" id="example-btn">Try an example</button>
+          <button type="button" class="btn btn-ghost" id="cancel-edit-btn">Back to my plan</button>
         </div>
       </form>
 
@@ -287,6 +288,20 @@
           <label><input type="radio" name="leg" value="return"><span>Return home</span></label>
         </div>
 
+        <div class="days-head">
+          <h3 class="section-sub">Day by day</h3>
+          <button type="button" class="link-btn" id="expand-all">Expand all</button>
+        </div>
+        <div id="days" class="days"></div>
+
+        <section class="card habits-card" aria-labelledby="habits-title">
+          <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
+          <ul class="habits" id="habits"></ul>
+        </section>
+
+        <details class="more" id="more-details">
+          <summary class="more-head"><span>See the full schedule</span><small>Table or timeline of every day, and a chart of your progress</small><span class="chev" aria-hidden="true"></span></summary>
+
         <section class="card schedule-card" aria-labelledby="schedule-title">
           <div class="schedule-head">
             <div>
@@ -312,25 +327,24 @@
           <div id="schedule"></div>
         </section>
 
-        <div class="two-col">
-          <section class="card habits-card" aria-labelledby="habits-title">
-            <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
-            <ul class="habits" id="habits"></ul>
-          </section>
-          <section class="card chart-card" aria-labelledby="progress-title">
-            <h3 id="progress-title" class="card-title-sm">Body-clock progress</h3>
-            <p class="card-sub" id="progress-sub"></p>
-            <div id="progress-chart" class="progress-chart"></div>
-          </section>
-        </div>
-
-        <div class="days-head">
-          <h3 class="section-sub">Day by day</h3>
-          <button type="button" class="link-btn" id="expand-all">Expand all</button>
-        </div>
-        <div id="days" class="days"></div>
+        <section class="card chart-card" aria-labelledby="progress-title">
+          <h3 id="progress-title" class="card-title-sm">Body-clock progress</h3>
+          <p class="card-sub" id="progress-sub"></p>
+          <div id="progress-chart" class="progress-chart"></div>
+        </section>
+        </details>
 
         <p class="disclaimer-inline"><svg class="ic"><use href="#i-info"/></svg> This is general guidance, not medical advice. Check with your doctor before using melatonin, especially if you're pregnant, take other medicines, or have a sleep disorder.</p>
+
+        <aside class="learn-card" id="learn-card" aria-labelledby="learn-title">
+          <h3 id="learn-title" class="card-title-sm">Want to know why this works?</h3>
+          <p class="learn-links">
+            <a href="#science">How it works</a>
+            <a href="#protocol">The 4 steps</a>
+            <a href="#faq">Questions</a>
+            <a href="#references">Sources</a>
+          </p>
+        </aside>
       </div>
     </section>
 

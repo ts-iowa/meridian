@@ -375,9 +375,9 @@ function renderResults() {
   const shiftVal = out.P === 0 ? 'None' : `${fHours(out.P)} ${out.P > 0 ? 'earlier' : 'later'}`;
   $('#stats').innerHTML = [
     ['Time difference', `${raw > 0 ? '+' : raw < 0 ? '−' : ''}${fHours(raw)}`, Math.abs(raw) < 0.01 ? 'Same time zone' : `${esc(shortName(s.dest))} is ${raw > 0 ? 'ahead' : 'behind'}`],
-    ['Body-clock shift', shiftVal, s.strategy === 'home' ? 'Holding home time'
+    ['Body clock', shiftVal, s.strategy === 'home' ? 'Holding home time'
       : s.strategy === 'adjust' && !out.choice.flipped && Math.abs(Math.abs(out.P) - s.zones) >= 0.5 ? 'A clock change before you fly covers the rest'
-        : out.dir === 'advance' ? '≈ 1 h per day' : out.dir === 'delay' ? '≈ 1.5 h per day' : 'Nothing to shift'],
+        : out.dir === 'advance' ? 'About 1 h a day' : out.dir === 'delay' ? 'About 1.5 h a day' : 'Nothing to shift'],
     ['Adjusted by', adjValue, adjSub],
     ['Flight', fDur(s.flightMin), `Lands ${fT(s.dest.tz, plan.times.arrUtc)}, ${fD(s.dest.tz, plan.times.arrUtc)}`],
   ].map(([l, v, sub]) => `<div class="card stat"><div class="stat-label">${l}</div><div class="stat-value">${esc(v)}</div><div class="stat-sub">${sub}</div></div>`).join('');
@@ -397,46 +397,51 @@ function strategyCallout(plan) {
   const c = s.choice;
   const tripN = s.tripDays != null ? Math.max(1, Math.round(s.tripDays)) : null;
   const [bed, wake] = targetSleep(plan);
-  let title; let line; let ic = 'sun'; let flip = '';
+  const to = esc(shortName(s.dest));
+  // The plan in a few short rules, so it can be taken in at a glance
+  const rule = (ic, html) => `<li>${icon(ic)}<span>${html}</span></li>`;
+  let title; let ic = 'sun'; let flip = '';
+  const rules = [];
   if (s.strategy === 'home') {
     ic = 'home';
     title = 'Stay on home time';
-    line = `${tripN ? `${tripN} day${tripN === 1 ? ' is' : 's is'}` : 'This trip is'} too short to shift ${fHours(c.amount)} and back again. Sleep about <b>${bed}–${wake}</b> local time and put important things in your home-time daytime.`;
+    rules.push(rule('bed', `Sleep <b>${bed}–${wake}</b> ${to} time`));
+    rules.push(rule('star', 'Plan important things for your home-time daytime'));
   } else if (out.dir === 'none') {
     ic = 'check';
     title = 'No real shift needed';
-    line = 'Sleep on local time and get some morning daylight.';
+    rules.push(rule('sun', 'Sleep on local time and get some morning daylight'));
   } else {
     const dirWord = out.dir === 'advance' ? 'earlier' : 'later';
-    const how = out.dir === 'advance'
-      ? `<b>Morning light, dim evenings</b>${out.melatonin.length ? ', optional melatonin before bed' : ''}`
-      : '<b>Evening light, dim mornings</b>';
-    title = s.strategy === 'partial' ? `Meet halfway: shift ${fHours(out.P)} ${dirWord}` : `Shift your body clock ${fHours(out.P)} ${dirWord}`;
-    line = `${how}. About ${out.dir === 'advance' ? '1 h' : '1.5 h'} a day${out.prep ? `, starting ${out.prep} day${out.prep === 1 ? '' : 's'} before you fly` : ''}. After landing, sleep <b>${bed}–${wake}</b>.`;
-    if (s.strategy === 'partial') line += ' You chose this in-between option; it isn\'t part of CDC or AASM guidance.';
-    if (c.flipped && s.diff >= 12) flip = '<p class="rule-flip">↺ Halfway round the world: either way is 12 h, and shifting later is easier.</p>';
-    else if (c.flipped) flip = `<p class="rule-flip">↺ Long way round: with ${fHours(c.remaining)} still to shift earlier on landing, arrival light hits just before your body's low point and the clock tends to drift later, so the plan goes with it. The usual eastbound rule flips. ${out.prep < 3 ? 'More prep days would let the plan shift earlier instead.' : ''}</p>`;
-    else if (out.dir === 'advance' && s.diff >= 8) flip = '<p class="rule-flip">At 8+ zones east, your body\'s low point lands in the local morning at first, so the plan has you <b>avoid early-morning light</b> for the first days and get light later in the morning; the windows move earlier each day.</p>';
+    title = s.strategy === 'partial' ? `Meet halfway: shift ${fHours(out.P)} ${dirWord}` : `Move your body clock ${fHours(out.P)} ${dirWord}`;
+    if (out.prep) rules.push(rule('cal', `Start <b>${out.prep} day${out.prep === 1 ? '' : 's'}</b> before you fly`));
+    rules.push(rule('sun', out.dir === 'advance' ? '<b>Morning</b> light' : '<b>Evening</b> light'));
+    rules.push(rule('shades', out.dir === 'advance' ? '<b>Dim</b> evenings' : '<b>Dim</b> mornings'));
+    rules.push(rule('bed', `After landing, sleep <b>${bed}–${wake}</b>`));
+    if (s.strategy === 'partial') flip = '<p class="callout-note">An in-between option you chose. It isn\'t part of CDC or AASM guidance.</p>';
+    if (c.flipped && s.diff >= 12) flip = '<p class="rule-flip">↺ Halfway round the world: going later is easier than going earlier.</p>';
+    else if (c.flipped) flip = `<p class="rule-flip">↺ Going the long way round: ${fHours(c.amount)} later is easier for your body than ${fHours(c.remaining)} earlier.${out.prep < 3 ? ' More prep days would let you shift earlier instead.' : ''}</p>`;
+    else if (out.dir === 'advance' && s.diff >= 8) flip = '<p class="rule-flip">For the first few days, skip early-morning light. Your light times start later and move earlier each day.</p>';
   }
-  if (Math.abs(s.oD - s.oH) < 2 && out.dir !== 'none') flip += '<p class="callout-note">Little or no jet lag expected: jet lag usually needs 2+ time zones. The plan below is optional.</p>';
+  if (Math.abs(s.oD - s.oH) < 2 && out.dir !== 'none') flip += '<p class="callout-note">Little or no jet lag expected for this trip. The plan is optional.</p>';
   let note = '';
   if (s.reason === 'chosen' && s.autoStrategy !== s.strategy) {
-    note = `You chose this goal. For this trip length the planner would suggest ${{ adjust: 'fully adjusting', home: 'staying on home time', partial: 'meeting halfway' }[s.autoStrategy]}.`;
+    note = `You chose this goal. For this trip the planner would suggest ${{ adjust: 'fully adjusting', home: 'staying on home time', partial: 'meeting halfway' }[s.autoStrategy]}.`;
   } else if (s.reason === 'event') note = 'Chosen to make you sharpest for your event.';
-  else if (s.reason !== 'chosen') note = tripN != null ? `Picked for your ${tripN}-day stay (stays of 2 days or less keep home time).` : 'Add a return date: for stays of 2 days or less, staying on home time is recommended.';
-  return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><p>${line}</p>${flip}${note ? `<p class="callout-note">${note}</p>` : ''}</div></div>`;
+  else if (s.reason !== 'chosen') note = tripN != null ? `Based on your ${tripN}-day stay.` : 'Tip: add a return date. Trips of 2 days or less are better on home time.';
+  return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><ul class="callout-rules">${rules.join('')}</ul>${flip}${note ? `<p class="callout-note">${note}</p>` : ''}</div></div>`;
 }
 
 function habitsHTML(plan) {
   const three = fT('UTC', Date.UTC(2000, 0, 1, 15));
   const items = plan.summary.strategy === 'home'
-    ? [['bed', 'Sleep on your home schedule. An eye mask helps if it falls in daylight.'], ['clock', 'Put important things in your home-time daytime.'], ['nap', 'Naps: 20–30 min at most.']]
-    : [['alarm', 'Get up at the same local time, even after a bad night.'], ['nap', `Naps: 20–30 min at most, and before ${three}.`], ['meal', 'Eat meals on local time.'], ['walk', 'Exercise or walk outside, ideally in a bright-light window.']];
-  if (plan.input.caffeine) items.push(['coffee', 'Caffeine is fine for alertness during local daytime; none in the 6 hours before bed.']);
+    ? [['bed', 'Sleep on your home schedule. An eye mask helps.'], ['clock', 'Plan important things for your home-time daytime.'], ['nap', 'Naps: 20–30 min at most.']]
+    : [['alarm', 'Get up at the same time every day, even after a bad night.'], ['nap', `Naps: 20–30 min at most, before ${three}.`], ['meal', 'Eat meals on local time.'], ['walk', 'Walk outside during your bright-light times.']];
+  if (plan.input.caffeine) items.push(['coffee', 'Coffee is fine during the day. None in the 6 hours before bed.']);
   items.push(['water', 'Drink water; go easy on alcohol.']);
   const legs = [plan.out, plan.ret].filter(Boolean);
   if (legs.some((l) => l.seek.some((w) => w.light === 'dark' || w.light === 'mixed'))) {
-    items.push(['sun', 'Light windows after dark: any bright light works. A light box is optional; if you use one, check with your doctor first (eye conditions, migraines, bipolar disorder, light-sensitising medicines).']);
+    items.push(['sun', 'Bright light before sunrise or after dark: bright indoor lights work. Using a light box? Ask your doctor first.']);
   }
   return items.map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
 }
@@ -496,7 +501,7 @@ function renderProgress(leg) {
     box.innerHTML = '';
     return;
   }
-  sub.textContent = `How far your clock has moved by the end of each day, out of ${fHours(target)} ${leg.P > 0 ? 'earlier' : 'later'}.`;
+  sub.textContent = `Hours adjusted by the end of each day. Goal: ${fHours(target)}.`;
   const data = rows.map((r) => ({ r, v: Math.min(target, leg.progress.find((p) => p.date === r.date && p.kind === r.kind)?.shifted ?? 0) }));
   const W = Math.max(300, Math.round(box.clientWidth || 600)); const H = W < 480 ? 190 : 210; const padL = 30; const padR = 10; const padT = 18; const padB = 30;
   const iw = W - padL - padR; const ih = H - padT - padB;
@@ -538,6 +543,7 @@ function renderSchedule(leg) {
   $('#schedule-legend').hidden = view !== 'timeline';
   $('#schedule').className = view === 'timeline' ? 'timeline' : '';
   $('#schedule').innerHTML = view === 'timeline' ? timelineHTML(leg) : tableHTML(leg);
+  $('#schedule-sub').textContent = `${shortName(leg.origin)} time until you fly, ${shortName(leg.dest)} time after you land.`;
 }
 
 // What each calendar-day row lists (used by both the table and the timeline, so they always agree):
@@ -655,19 +661,19 @@ function timelineHTML(leg, { print = false } = {}) {
 // ---- light notes --------------------------------------------------------------
 function lightNote(w, tz, kind) {
   if (kind === 'seek') {
-    if (w.light === 'flight') return 'Reading light on, window shade up if it\'s light outside.';
-    if (w.light === 'sun') return 'Get outside. Daylight beats indoor light, even when cloudy.';
-    if (w.light === 'dark') return 'It\'s dark out: stay in bright light.';
+    if (w.light === 'flight') return 'Reading light on, shade up if it\'s light out.';
+    if (w.light === 'sun') return 'Get outside if you can.';
+    if (w.light === 'dark') return 'It\'s dark out: use bright indoor light.';
     if (w.light === 'mixed') {
-      if (w.sunrise > w.start && w.sunrise < w.end) return `Bright light until sunrise (${fT(tz, w.sunrise)}), then get outside.`;
-      if (w.sunset > w.start && w.sunset < w.end) return `Get outside until sunset (${fT(tz, w.sunset)}), then stay in bright light.`;
+      if (w.sunrise > w.start && w.sunrise < w.end) return `Indoor light, then outside from ${fT(tz, w.sunrise)}.`;
+      if (w.sunset > w.start && w.sunset < w.end) return `Outside until ${fT(tz, w.sunset)}, then indoor light.`;
     }
-    return 'Get outside, or sit by a bright window.';
+    return 'Outside, or by a bright window.';
   }
-  if (w.hold) return 'Keep light low to hold your home clock.';
-  if (w.light === 'flight') return 'Eye mask, shade down, screens dim.';
+  if (w.hold) return 'Keep lights low.';
+  if (w.light === 'flight') return 'Eye mask on, shade down.';
   if (w.light === 'daylight') return 'Sunglasses outside, dim rooms inside.';
-  return 'Dim, warm lights; screens down.';
+  return 'Dim lights, screens down.';
 }
 
 // A hint for the table only when daylight starts or ends inside a light window;
@@ -679,10 +685,6 @@ function shortLight(w, tz, kind) {
   return '';
 }
 
-function cbtLocal(leg, tz, near) {
-  const c = leg.cbts.reduce((best, x) => (Math.abs(x.t - near) < Math.abs(best.t - near) ? x : best), leg.cbts[0]);
-  return c ? fT(tz, c.t) : '';
-}
 
 const shiftNote = (h) => (h ? `${fHours(h)} ${h > 0 ? 'earlier' : 'later'} than usual` : '');
 
@@ -756,7 +758,7 @@ function tableHTML(leg, { print = false } = {}) {
     const sl = last ? `wake ${fT(last.tz, last.beds[0].until)}, bed ${fT(last.tz, last.beds[0].at)}` : '';
     body += `<tr class="adjusted-row"><th scope="row" data-label="Day"><b>${esc(fDiso(a.date))}${collapsed.length > 1 ? ` – ${esc(fDiso(b.date))}` : ''}</b><small>adjusted ✓</small></th><td colspan="${cols.length - 1}">Normal routine${sl ? `: ${sl}` : ''}, daylight in the morning.</td></tr>`;
   }
-  const key = `<p class="table-key"><b>Bright light:</b> daylight outdoors is best; after dark, bright room light. <b>Avoid light:</b> dim rooms, sunglasses outdoors.${showMel ? ' <b>Melatonin</b> is optional; ask your doctor first.' : ''}</p>`;
+  const key = `<p class="table-key"><b>Bright light:</b> outdoors if you can, bright indoor light if not. <b>Avoid light:</b> dim rooms, sunglasses outside.${showMel ? ` <b>Melatonin</b> is optional: ${MELATONIN_DOSE}. Ask your doctor first.` : ''}</p>`;
   return `<div class="table-wrap"><table class="sched${print ? ' sched-print' : ''}"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${key}`;
 }
 
@@ -776,9 +778,7 @@ function buildActions(leg, r) {
     if (w.end - w.start < 20 * MIN) continue;
     push(w.start, {
       cls: 'seek', ic: 'sun', title: 'Bright light', until: fT(tz, w.end), note: lightNote(w, tz, 'seek'), key: 'seek' + w.rawStart,
-      why: leg.dir === 'advance'
-        ? `Light after your body's temperature low (about ${cbtLocal(leg, tz, w.cbt)} on this clock) shifts you earlier.`
-        : `Light before your body's temperature low (about ${cbtLocal(leg, tz, w.cbt)} on this clock) shifts you later.`,
+      why: `Light at this time moves your body clock ${leg.dir === 'advance' ? 'earlier' : 'later'}, toward ${shortName(leg.dest)} time.`,
     });
   }
   for (const w of r.own.avoid) {
@@ -788,22 +788,23 @@ function buildActions(leg, r) {
       why: w.hold ? 'Light now would start shifting you off home time.' : 'Light now would shift your clock the wrong way.',
     });
   }
-  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: `30–60 min before bed. ${MELATONIN_DOSE}. Ask your doctor first.`, why: 'Taken in the evening before your new bedtime, melatonin helps shift your clock earlier and helps you sleep.', key: 'mel' + m.at });
+  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: '0.5–1 mg is usually enough.', why: `Taken 30–60 min before your new bedtime, it helps shift your clock earlier and helps you sleep. ${MELATONIN_DOSE}. Ask your doctor first.`, key: 'mel' + m.at });
   for (const c of r.caffeine) push(c.at, { cls: '', ic: 'coffee', title: 'Last caffeine', key: 'caf' + c.at });
   for (const bd of r.beds) {
     let note = '';
     if (r.kind === 'prep') note = shiftNote(bd.shiftH);
-    else if (r.kind === 'arrival' && leg.strategy !== 'home') note = 'Stay up until now, even if you\'re tired.';
+    else if (r.kind === 'arrival' && leg.strategy !== 'home') note = 'Try to stay up until now.';
     else if (leg.strategy === 'home' && isPost) note = 'Home-time bedtime.';
     push(bd.at, { cls: 'sleep', ic: 'bed', title: 'Bed', until: fT(tz, bd.until), note, key: 'bed' + bd.at });
   }
-  if (r.kind === 'departure') push(leg.depUtc, { cls: '', ic: 'plane', title: 'Flight departs', note: `Set your watch to ${shortName(leg.dest)} time when you board.`, key: 'dep' });
-  if (r.kind === 'arrival') push(leg.arrUtc, { cls: '', ic: 'land', title: `Land in ${shortName(leg.dest)}`, key: 'arr' });
+  // first: take-off and landing sort ahead of anything else at the same minute
+  if (r.kind === 'departure') push(leg.depUtc, { cls: '', ic: 'plane', title: 'Flight departs', note: `Set your watch to ${shortName(leg.dest)} time.`, key: 'dep', first: true });
+  if (r.kind === 'arrival') push(leg.arrUtc, { cls: '', ic: 'land', title: `Land in ${shortName(leg.dest)}`, key: 'arr', first: true });
   const ev = state.plan.event;
   if (ev && leg.leg === 'out' && ev.eventUtc >= r.ownStart && ev.eventUtc < r.ownEnd) {
     push(ev.eventUtc, { cls: 'event', ic: 'star', title: 'Your event', note: `Body clock reads ~${fBodyClock(ev.bodyHour)} (${ev.label.text.toLowerCase()}).`, key: 'event' });
   }
-  acts.sort((x, y) => x.t - y.t);
+  acts.sort((x, y) => x.t - y.t || (y.first ? 1 : 0) - (x.first ? 1 : 0));
 
   let tip = '';
   if (r.kind === 'prep' && r.index === 1) tip = 'Pack sunglasses, an eye mask and earplugs.';
@@ -812,8 +813,8 @@ function buildActions(leg, r) {
 }
 
 function bodyClockLine(r) {
-  if (Math.abs(r.bodyVsLocal) < 0.25) return `${icon('check')}<span>Body clock matches local time.</span>`;
-  return `${icon('clock')}<span>At ${fT('UTC', Date.UTC(2000, 0, 1, 12))} here, your body feels like it's <b>${fBodyClock(12 + r.bodyVsLocal)}</b>.</span>`;
+  if (Math.abs(r.bodyVsLocal) < 0.25) return `${icon('check')}<span>Body clock in sync</span>`;
+  return `${icon('clock')}<span>At noon here, it feels like <b>${fBodyClock(12 + r.bodyVsLocal)}</b></span>`;
 }
 
 function actionList(acts, legKey) {
@@ -835,13 +836,13 @@ function flightActions(leg) {
   const f = leg.flight;
   const dz = leg.dest.tz;
   const t = (x) => fT(dz, x);
-  const acts = [{ t: f.start, cls: '', ic: 'plane', time: t(f.start), sub: `${fT(leg.origin.tz, f.start)} ${shortName(leg.origin)}`, title: `Board: switch to ${shortName(leg.dest)} time`, note: 'Eat and sleep on destination time from now.', key: 'f-board' }];
+  const acts = [{ t: f.start, cls: '', ic: 'plane', time: t(f.start), sub: `${fT(leg.origin.tz, f.start)} ${shortName(leg.origin)}`, title: `Board: switch to ${shortName(leg.dest)} time`, note: `Eat and sleep on ${shortName(leg.dest)} time.`, key: 'f-board' }];
   for (const s of f.sleeps) {
-    acts.push({ t: s.start, cls: 'sleep', ic: 'bed', time: t(s.start), until: t(s.end), title: 'Sleep on the plane', note: 'Night at your destination. Eye mask, earplugs.', key: 'f-sleep' + s.start });
+    acts.push({ t: s.start, cls: 'sleep', ic: 'bed', time: t(s.start), until: t(s.end), title: 'Sleep on the plane', note: 'Eye mask and earplugs.', key: 'f-sleep' + s.start });
   }
   const edges = [f.start + 30 * MIN, ...f.sleeps.flatMap((s) => [s.start, s.end]), f.end - 30 * MIN];
   for (let i = 0; i < edges.length; i += 2) {
-    if (edges[i + 1] - edges[i] >= 90 * MIN) acts.push({ t: edges[i] + 1, cls: '', ic: 'walk', time: t(edges[i]), until: t(edges[i + 1]), title: 'Stay awake', note: 'Daytime at your destination. Move around, drink water.', key: 'f-awake' + edges[i] });
+    if (edges[i + 1] - edges[i] >= 90 * MIN) acts.push({ t: edges[i] + 1, cls: '', ic: 'walk', time: t(edges[i]), until: t(edges[i + 1]), title: 'Stay awake', note: 'Move around, drink water.', key: 'f-awake' + edges[i] });
   }
   for (const w of f.seek) if (w.end - w.start >= 20 * MIN) acts.push({ t: w.start + 2, cls: 'seek', ic: 'sun', time: t(w.start), until: t(w.end), title: 'Bright light', note: lightNote({ light: 'flight' }, dz, 'seek'), key: 'f-seek' + w.start });
   for (const w of f.avoid) if (w.end - w.start >= 20 * MIN) acts.push({ t: w.start + 2, cls: 'avoid', ic: 'shades', time: t(w.start), until: t(w.end), title: 'Keep it dark', note: lightNote({ light: 'flight' }, dz, 'avoid'), key: 'f-avoid' + w.start });
@@ -875,7 +876,7 @@ function renderDays(leg) {
       const inAir = now >= f.start && now < f.end;
       const body2 = `<p class="day-body-clock">${icon('plane')}<span>${fT(leg.origin.tz, f.start)} ${esc(shortName(leg.origin))} → ${fT(leg.dest.tz, f.end)} ${esc(shortName(leg.dest))} · ${fDur((f.end - f.start) / MIN)}</span></p>
         ${actionList(flightActions(leg), leg.leg)}
-        <p class="day-tip">${icon('info')}<span>Eat on ${esc(shortName(leg.dest))} time. Water yes; alcohol and caffeine sparingly. Skip antihistamine sleep aids and long-acting sedatives; ask a doctor about short-acting options.</span></p>`;
+        <p class="day-tip">${icon('info')}<span>Drink water; go easy on alcohol and caffeine. Skip antihistamine sleep aids and long-acting sleeping pills.</span></p>`;
       html += dayCard({ open: inAir, kicker: 'In the air', title: `${shortName(leg.origin)} → ${shortName(leg.dest)}`, zone: `${shortName(leg.dest)} time`, body: body2, cls: 'flight-card' });
     }
   });
@@ -1029,11 +1030,36 @@ function build({ scroll = true } = {}) {
   state.paramsKey = hash(qs);
   pruneDone(state.paramsKey);
   store.set('meridian-last', v);
-  try { history.replaceState(null, '', `${location.pathname}?${qs}`); } catch { /* file:// etc */ }
+  try { history.replaceState(null, '', `${location.pathname}?${qs}${location.hash}`); } catch { /* file:// etc */ }
   els.results.hidden = false;
+  setPlanMode(true);
   renderResults();
   if (scroll) els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return true;
+}
+
+// Once a plan is on screen it leads the page. The intro and the form wait behind "Edit trip", and
+// the background reading behind the "Want to know why" links, so a first-time visitor isn't buried.
+function setPlanMode(on) {
+  const b = document.body.classList;
+  b.toggle('has-plan', on);
+  b.remove('editing');
+  if (!on) b.remove('show-learn');
+  const nav = $('.site-nav a');
+  nav.textContent = on ? 'Your plan' : 'Planner';
+  nav.setAttribute('href', on ? '#results' : '#planner');
+  const skip = $('.skip');
+  skip.textContent = on ? 'Skip to your plan' : 'Skip to the planner';
+  skip.setAttribute('href', on ? '#results' : '#planner');
+}
+
+// A link into a folded part of the page (the form, or the reading sections) unfolds it first
+function revealFor(hash) {
+  if (!document.body.classList.contains('has-plan') || !hash || hash.length < 2) return;
+  const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+  if (!el) return;
+  if (el.closest('#planner')) document.body.classList.add('editing');
+  if (el.closest('#science, #protocol, #faq, #references')) document.body.classList.add('show-learn');
 }
 
 // Keep only the checkmarks for the plan on screen, so storage doesn't grow with every trip
@@ -1117,6 +1143,7 @@ function resetPlan() {
   $$('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
   showError('');
   els.results.hidden = true;
+  setPlanMode(false);
   $('#now-box').innerHTML = '';
   document.body.classList.remove('has-print-sheet');
   defaults();
@@ -1173,7 +1200,7 @@ function restoreTrip() {
   if (params.f && params.t) {
     try {
       if (!writeForm(params)) throw new Error('unknown place');
-      build({ scroll: true }); // on bad dates/times the form shows the error and stays filled in
+      build({ scroll: !location.hash }); // on bad dates/times the form shows the error and stays filled in
     } catch {
       resetPlan();
       showError('This plan link couldn\'t be opened. It may have been cut short, or it names a place this browser doesn\'t recognise. Enter your trip below.');
@@ -1221,9 +1248,22 @@ function init() {
     toast('Cleared. Start a new plan.');
   });
   $('#edit-btn')?.addEventListener('click', () => {
+    document.body.classList.add('editing');
     $('#planner').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(() => els.depDate.focus({ preventScroll: true }), 400);
   });
+  $('#cancel-edit-btn')?.addEventListener('click', () => {
+    showError('');
+    const last = store.get('meridian-last'); // undo unsaved edits so the form matches the plan again
+    if (last) { writeForm(last); syncModes(); updateHints(); updatePreview(); }
+    document.body.classList.remove('editing');
+    els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="#"]');
+    if (a) revealFor(a.getAttribute('href'));
+  });
+  addEventListener('hashchange', () => revealFor(location.hash));
   $('.brand')?.addEventListener('click', (e) => {
     e.preventDefault();
     if (state.plan || location.search) resetPlan();
@@ -1245,6 +1285,15 @@ function init() {
     syncExpandLabel();
   });
   $('#days')?.addEventListener('toggle', syncExpandLabel, true);
+  // "See the full schedule" stays as the viewer left it; the chart is drawn at its real width once visible
+  const more = $('#more-details');
+  if (more) {
+    more.open = store.get('meridian-more', false) === true;
+    more.addEventListener('toggle', () => {
+      store.set('meridian-more', more.open);
+      if (more.open && state.plan) renderProgress(currentLeg());
+    });
+  }
   $$('input[name="leg"]').forEach((r) => r.addEventListener('change', () => {
     state.leg = r.value === 'return' ? 'return' : 'out';
     renderLeg();
@@ -1273,9 +1322,13 @@ function init() {
     if (state.plan) renderResults();
   });
 
+  const startHash = location.hash; // e.g. a link straight to #faq
   restoreTrip();
   syncModes();
   updateHints();
+  revealFor(startHash);
+  const target = startHash.length > 1 && document.getElementById(decodeURIComponent(startHash.slice(1)));
+  if (target && !target.closest('[hidden]')) target.scrollIntoView({ block: 'start', behavior: 'instant' });
   setInterval(() => { if (state.plan) renderNow(); }, 60000);
   let lastW = innerWidth;
   addEventListener('resize', () => {

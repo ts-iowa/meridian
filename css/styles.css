@@ -142,6 +142,7 @@ small { font-size: .85em; }
 .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .74rem; font-weight: 600; color: var(--accent-ink); margin: 0 0 .6rem; }
 
 /* ---------- Header ---------- */
+html { scroll-padding-top: 76px; } /* jumps to a section land below the sticky header */
 .site-header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
 .header-inner { display: flex; align-items: center; gap: 16px; height: 60px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
@@ -318,6 +319,10 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .callout p + p { margin-top: 6px; }
 .callout p.rule-flip { margin-top: 8px; font-size: .85rem; font-weight: 550; color: var(--accent-ink); background: var(--accent-soft); padding: 6px 12px; border-radius: 10px; }
 .callout p.callout-note { margin-top: 6px; font-size: .82rem; color: var(--muted); }
+.callout-rules { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.callout-rules li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .92rem; color: var(--ink-2); }
+.callout-rules b { color: var(--ink); font-weight: 650; }
+.callout-rules .ic { color: var(--accent-ink); flex: none; }
 
 .now { margin-top: 14px; padding: 16px 18px; display: grid; gap: 12px; }
 @media (min-width: 720px) { .now { grid-template-columns: auto 1fr auto; align-items: center; } }
@@ -355,7 +360,16 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .two-col { display: grid; gap: 14px; margin-top: 14px; }
 @media (min-width: 900px) { .two-col { grid-template-columns: 1.6fr 1fr; } }
 .chart-card, .habits-card, .schedule-card { padding: 18px; }
-.schedule-card { margin-top: 14px; }
+.schedule-card, .chart-card, .habits-card { margin-top: 14px; }
+/* "See the full schedule": the table/timeline and chart, tucked away below the day cards */
+.more { margin-top: 22px; }
+.more-head { display: grid; grid-template-columns: 1fr 20px; gap: 2px 10px; align-items: center; padding: 14px 18px; cursor: pointer; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.more-head::-webkit-details-marker { display: none; }
+.more-head > span:first-child { font-weight: 650; }
+.more-head small { grid-column: 1; color: var(--muted); font-size: .85rem; }
+.more-head .chev { grid-column: 2; grid-row: 1 / span 2; }
+.more[open] > .more-head .chev { transform: rotate(225deg); margin-top: 4px; }
 .schedule-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px; }
 .schedule-head .card-sub { margin-bottom: 8px; }
 .seg-sm { padding: 3px; border-radius: 10px; }
@@ -534,6 +548,21 @@ details[open] > .day-head .chev { transform: rotate(225deg); margin-top: 4px; }
 .day-collapsed .ic { color: var(--good); width: 1.4rem; height: 1.4rem; }
 .flight-card { border-style: dashed; border-color: var(--line-2); background: color-mix(in srgb, var(--surface) 70%, var(--surface-2)); }
 .disclaimer-inline { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: .85rem; margin: 22px 0 0; }
+
+/* ---------- Plan mode: once a plan is on screen it comes first ----------
+   The intro and form wait behind "Edit trip"; the reading sections behind the learn card. */
+body.has-plan .hero,
+body.has-plan:not(.editing) #planner,
+body.has-plan:not(.show-learn) :is(#science, #protocol, #faq, #references) { display: none; }
+body.has-plan .results { padding-top: 0; border-top: 0; }
+body.has-plan.editing .results { padding-top: 12px; border-top: 1px solid var(--line); }
+#cancel-edit-btn, body.has-plan.editing #example-btn { display: none; }
+body.has-plan.editing #cancel-edit-btn { display: inline-flex; }
+.learn-card { margin-top: 28px; padding: 18px 20px; border: 1px dashed var(--line-2); border-radius: var(--radius); }
+.learn-card .card-title-sm { margin: 0 0 8px; }
+.learn-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.learn-links a { font-weight: 600; color: var(--accent-ink); text-underline-offset: 3px; }
+body.show-learn .learn-card { display: none; }
 
 /* ---------- Science / protocol / faq ---------- */
 .prose-section { padding-top: 56px; padding-bottom: 8px; }
