@@ -167,10 +167,6 @@ html { scroll-padding-top: 76px; } /* jumps to a section land below the sticky h
 .hero-inner { display: grid; gap: 28px; align-items: center; }
 @media (min-width: 900px) { .hero-inner { grid-template-columns: 1.15fr .85fr; gap: 48px; } .hero { padding: 64px 0 40px; } }
 .lead { font-size: 1.1rem; color: var(--ink-2); max-width: 38rem; }
-.hero-points { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
-@media (min-width: 560px) { .hero-points { grid-template-columns: 1fr 1fr; } }
-.hero-points li { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; color: var(--ink-2); }
-.hero-points .ic { color: var(--accent); margin-top: 3px; }
 .hero-art { margin: 0; }
 .hero-svg { width: 100%; height: auto; display: block; border-radius: 18px; box-shadow: var(--shadow); }
 .sky-a { stop-color: var(--hero-a); } .sky-b { stop-color: var(--hero-b); } .sky-c { stop-color: var(--hero-c); }
