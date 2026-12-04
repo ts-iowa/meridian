@@ -75,7 +75,7 @@ export function buildIcs(plan, { fT, shortName }) {
     }
     for (const m of leg.melatonin) {
       if (m.at > limit) continue;
-      add('melatonin', m.at, m.at + 10 * MIN, '💊 Melatonin (optional)', `30–60 minutes before bed. ${MELATONIN_DOSE}. Check with your doctor first.`, 0);
+      add('melatonin', m.at, m.at + 10 * MIN, '💊 Melatonin (optional)', `Shortly before bed. ${MELATONIN_DOSE}. Check with your doctor first.`, 0);
     }
     for (const c of leg.caffeine) {
       if (c.at < leg.planStart || c.at > limit) continue;

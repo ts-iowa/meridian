@@ -1,7 +1,7 @@
 {
   "name": "meridian",
   "version": "1.0.0",
-  "description": "A free, personalised jet lag planner (static site, no build step).",
+  "description": "A free, personalized jet lag planner (static site, no build step).",
   "private": true,
   "license": "MIT",
   "type": "module",

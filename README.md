@@ -1,10 +1,10 @@
 # Meridian · Jet Lag Planner
 
-A free, personalised jet lag planner. It's a static site (plain HTML, CSS and JavaScript, no build step) hosted on GitHub Pages.
+A free, personalized jet lag planner. It's a static site (plain HTML, CSS and JavaScript, no build step) hosted on GitHub Pages.
 
 Enter your route, flight times and usual sleep schedule. You get a day-by-day plan covering:
 
-- **Before you fly:** shift bed and wake times about 1 hour a day, with timed light and melatonin.
+- **Before you fly:** shift bed and wake times about 1 hour a day, with timed light.
 - **In the air:** when to sleep on the plane (destination night) and when to stay awake.
 - **After you land:** exact windows to **seek** and **avoid** bright light, bedtimes, a caffeine cut-off, nap rules and optional melatonin. It continues until your body clock catches up.
 - **The trip home:** a return plan built from wherever your body clock is on the day you fly back.
@@ -25,9 +25,9 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 
 - Pre-trip shift of 1 h/day for up to 3 days; body clock then moves about **1 h/day earlier** or **1.5 h/day later** (CDC Yellow Book).
 - The body-temperature low is placed **3 h before habitual wake** (CDC: 2–4 h). Light after it shifts the clock earlier, light before it later; light windows are the waking hours nearest that point, checked against sunrise/sunset.
-- Eastward trips shift earlier, avoiding early-morning light at first on 8+ zone trips. If 9+ h would still need advancing on landing (little or no prep), the plan shifts later instead (AASM review; Burgess protocol).
-- Stays of **2 days or less** keep home time (CDC; AASM). "Meet halfway" is available only when chosen and is not guideline-based.
-- Melatonin (optional): only for eastward trips across 5+ zones, 30–60 min before destination bedtime from arrival night for up to 5 nights; 0.5–1 mg usually enough, never above 5 mg (Cochrane; CDC). None for westward trips (AASM review).
+- Eastward trips shift earlier, avoiding early-morning light at first on 8+ zone trips. If 9+ h would still need advancing on landing (little or no prep), the plan shifts later instead (AASM review; Eastman & Burgess 2009).
+- Stays of **2 days or less** keep home time (CDC; AASM). Stays of up to **3 days** also keep home time when the body clock couldn't catch up before the flight home (the planner's own rule). "Meet halfway" is available only when chosen and is not guideline-based.
+- Melatonin (optional): only for eastward trips across 5+ zones, shortly before destination bedtime from arrival night (Cochrane; the plan caps it at 5 nights); 0.5–1 mg is often enough, doses over 5 mg aren't recommended (CDC). None for westward trips, where the benefit is smaller (Cochrane).
 - Caffeine fine for daytime alertness, none within 6 h of bed; naps 20–30 min (CDC).
 
 Full references are listed at the bottom of the site. The logic lives in [`js/engine.js`](js/engine.js), a pure module with no DOM.
@@ -80,4 +80,4 @@ Code: [MIT](LICENSE). Fonts: SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OF
 
 ## Disclaimer
 
-For general information only, not medical advice. Melatonin is a dietary supplement and isn't FDA-regulated, so the actual content can differ from the label. Talk to your doctor before using it.
+For general information only, not medical advice. In the US, melatonin isn't regulated by the FDA, so the actual content can differ from the label. Talk to your doctor before using it.

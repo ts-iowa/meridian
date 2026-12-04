@@ -296,7 +296,7 @@ function updatePreview() {
     else if (choice.dir === 'advance') note = `Eastward shift: your clock needs to move <b>${fHours(choice.amount)} earlier</b>. Expect <b>morning light</b> and <b>dim evenings</b>${diff >= 8 ? ', but avoid early-morning light for the first days; light windows start later and move earlier each day' : ''}. ${days}`;
     else note = `Westward shift: your clock needs to move <b>${fHours(choice.amount)} later</b>. Expect <b>evening light</b> and <b>dim mornings</b>. ${days}`;
     if (Math.abs(raw) < 2) note = `<b>Little or no jet lag expected.</b> Jet lag usually needs 2+ time zones. ${note}`;
-    else note += `<span class="pv-tip">Choosing flights? An arrival that lets you get ${choice.dir === 'advance' ? (diff >= 8 ? 'late-morning or midday' : 'morning') : 'afternoon or evening'} light on day one helps (CDC).</span>`;
+    else note += `<span class="pv-tip">Choosing flights? An arrival that lets you get ${choice.dir === 'advance' ? (diff >= 8 ? 'late-morning or midday' : 'morning') : 'afternoon or evening'} light on day one helps.</span>`;
   }
 
   // dial: home at top, destination at its offset; highlighted arc = recommended direction
@@ -486,7 +486,7 @@ function habitsHTML(plan) {
   items.push(['water', 'Drink water; go easy on alcohol.']);
   const legs = [plan.out, plan.ret].filter(Boolean);
   if (legs.some((l) => l.seek.some((w) => w.light === 'dark' || w.light === 'mixed'))) {
-    items.push(['sun', 'Bright light before sunrise or after dark: bright indoor lights work. Using a light box? Ask your doctor first.']);
+    items.push(['sun', 'Bright light before sunrise or after dark: use the brightest indoor light you can. Using a light box? Ask your doctor first.']);
   }
   return items.map(([ic, t]) => `<li>${icon(ic)}<span>${esc(t)}</span></li>`).join('');
 }
@@ -834,7 +834,7 @@ function buildActions(leg, r) {
       why: w.hold ? 'Light now would start shifting you off home time.' : 'Light now would shift your clock the wrong way.',
     });
   }
-  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: '0.5–1 mg is usually enough.', why: `Taken 30–60 min before your new bedtime, it helps shift your clock earlier and helps you sleep. ${MELATONIN_DOSE}. Ask your doctor first.`, key: 'mel' + m.at });
+  for (const m of r.own.melatonin) push(m.at, { cls: 'mel', ic: 'pill', title: 'Melatonin (optional)', note: '0.5–1 mg is often enough.', why: `Taken shortly before your new bedtime, it can help shift your clock earlier and help you sleep. ${MELATONIN_DOSE}. Ask your doctor first.`, key: 'mel' + m.at });
   for (const c of r.caffeine) push(c.at, { cls: '', ic: 'coffee', title: 'Last caffeine', key: 'caf' + c.at });
   for (const bd of r.beds) {
     let note = '';
@@ -1023,7 +1023,7 @@ function fillPrintSheet() {
   rules.push(`<b>On the plane:</b> switch to ${esc(to)} time; eat and sleep on it.`);
   if (s.strategy !== 'home') rules.push(`<b>After landing:</b> stay up until bedtime; naps 20–30 min max.`);
   const extras = [];
-  if (out.melatonin.length) extras.push(`melatonin (optional; ${MELATONIN_DOSE}) 30–60 min before bed where listed; ask your doctor`);
+  if (out.melatonin.length) extras.push(`melatonin (optional; ${MELATONIN_DOSE}) shortly before bed where listed; ask your doctor`);
   if (plan.input.caffeine) extras.push('caffeine fine in local daytime, none within 6 h of bed');
   if (extras.length) rules.push(`<b>Also:</b> ${extras.join('; ')}.`);
   if (plan.event) rules.push(`<b>Event ${fD(s.dest.tz, plan.event.eventUtc)} ${fT(s.dest.tz, plan.event.eventUtc)}:</b> body clock ~${fBodyClock(plan.event.bodyHour)} (${plan.event.label.text.toLowerCase()}).`);
@@ -1253,7 +1253,7 @@ function restoreTrip() {
       build({ scroll: !location.hash }); // on bad dates/times the form shows the error and stays filled in
     } catch {
       resetPlan();
-      showError('This plan link couldn\'t be opened. It may have been cut short, or it names a place this browser doesn\'t recognise. Enter your trip below.');
+      showError('This plan link couldn\'t be opened. It may have been cut short, or it names a place this browser doesn\'t recognize. Enter your trip below.');
       toast('That plan link couldn\'t be opened.');
     }
     return;

@@ -23,7 +23,7 @@ export const LONG_WAY_THRESHOLD = 9;
 // Melatonin evidence is for trips across 5 or more time zones (Cochrane review).
 export const MELATONIN_MIN_ZONES = 5;
 // Dose wording shown everywhere melatonin appears (CDC Yellow Book). Keep the page's protocol text in step.
-export const MELATONIN_DOSE = '0.5–1 mg is usually enough; don\'t take more than 5 mg';
+export const MELATONIN_DOSE = '0.5–1 mg is often enough; doses over 5 mg aren\'t recommended';
 const SLOT = 15 * MIN;
 const MAX_POST_DAYS = 14;
 
@@ -308,12 +308,12 @@ function buildLeg(o) {
   avoid.forEach((w) => annotateLight(w, 'avoid'));
 
   // ---- Melatonin & caffeine --------------------------------------------------
-  // Only for eastward (advance) trips across 5+ time zones, where the evidence is (Cochrane review):
-  // an optional dose 30–60 min before local bedtime from the night you arrive, for up to 5 nights or until
-  // adjusted (bedtime at destination on arrival day and the next 2–5 days; no benefit shown before
-  // departure). Skipped if the body clock would read 00:00–05:00, when it is least effective (CDC).
-  // Westward trips get none: bedtime melatonin can work against shifting later (AASM review), and
-  // night-time dosing to shift later is untested in jet lag trials.
+  // Only for eastward (advance) trips across 5+ time zones, where the evidence is clearest (Cochrane
+  // review): an optional dose shortly before local bedtime (the plan uses 30–60 min) from the night you
+  // arrive. The plan stops after 5 nights or once adjusted; that cap is the planner's own choice.
+  // Skipped if the body clock would read 00:00–05:00, when a dose is unlikely to help an advance.
+  // Westward trips get none: the benefit is smaller (Cochrane), a bedtime dose could in theory slow a
+  // delay (AASM review), and morning dosing to shift later is untested in jet lag (Eastman & Burgess).
   const mel = [];
   const destSleeps = sleeps.filter((x) => x.place === 'dest');
   const stillShifting = (x) => adjustedAt == null || x.start < adjustedAt + 12 * HOUR;
