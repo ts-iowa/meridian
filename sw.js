@@ -1,7 +1,7 @@
 // Offline support. Network first, so new deploys show up right away, but with a short timeout so a
 // slow connection (plane or hotel Wi-Fi) falls back to the cached copy instead of hanging. Only
 // genuine responses from this site are cached, so a Wi-Fi sign-in page can't replace the app.
-const VERSION = 'meridian-v17';
+const VERSION = 'meridian-v18';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'js/ui.js', 'js/engine.js', 'js/tz.js', 'js/sun.js',
   'js/cities.js', 'js/ics.js', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png',

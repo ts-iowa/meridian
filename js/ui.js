@@ -1338,12 +1338,12 @@ function init() {
     syncExpandLabel();
   });
   $('#days')?.addEventListener('toggle', syncExpandLabel, true);
-  // "See the full schedule" stays as the viewer left it; the chart is drawn at its real width once visible
+  // "See it day by day" stays as the viewer left it; the chart is drawn at its real width once visible
   const more = $('#more-details');
   if (more) {
-    more.open = store.get('meridian-more', false) === true;
+    more.open = store.get('meridian-days', false) === true;
     more.addEventListener('toggle', () => {
-      store.set('meridian-more', more.open);
+      store.set('meridian-days', more.open);
       if (more.open && state.plan) renderProgress(currentLeg());
     });
   }

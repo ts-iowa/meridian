@@ -297,24 +297,10 @@
         <div id="now-box"></div>
         <div id="event-box"></div>
 
-        <div class="days-head">
-          <h3 class="section-sub">Day by day</h3>
-          <button type="button" class="link-btn" id="expand-all">Expand all</button>
-        </div>
-        <div id="days" class="days"></div>
-
-        <section class="card habits-card" aria-labelledby="habits-title">
-          <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
-          <ul class="habits" id="habits"></ul>
-        </section>
-
-        <details class="more" id="more-details">
-          <summary class="more-head"><span>See the full schedule</span><small>Table or timeline of every day, and a chart of your progress</small><span class="chev" aria-hidden="true"></span></summary>
-
         <section class="card schedule-card" aria-labelledby="schedule-title">
           <div class="schedule-head">
             <div>
-              <h3 id="schedule-title" class="card-title-sm">Schedule</h3>
+              <h3 id="schedule-title" class="card-title-sm">Your schedule</h3>
               <p class="card-sub" id="schedule-sub">Local times: home clock until you fly, destination clock after you land.</p>
             </div>
             <div class="schedule-tools">
@@ -336,11 +322,27 @@
           <div id="schedule"></div>
         </section>
 
-        <section class="card chart-card" aria-labelledby="progress-title">
-          <h3 id="progress-title" class="card-title-sm">Body-clock progress</h3>
-          <p class="card-sub" id="progress-sub"></p>
-          <div id="progress-chart" class="progress-chart"></div>
+
+        <section class="card habits-card" aria-labelledby="habits-title">
+          <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
+          <ul class="habits" id="habits"></ul>
         </section>
+
+
+        <details class="more" id="more-details">
+          <summary class="more-head"><span>See it day by day</span><small>Each day as a checklist you can tick off, and a chart of your progress</small><span class="chev" aria-hidden="true"></span></summary>
+          <div class="days-head">
+            <h3 class="section-sub" id="days-title">Your checklist</h3>
+            <button type="button" class="link-btn" id="expand-all">Expand all</button>
+          </div>
+          <div id="days" class="days"></div>
+
+
+          <section class="card chart-card" aria-labelledby="progress-title">
+            <h3 id="progress-title" class="card-title-sm">Body-clock progress</h3>
+            <p class="card-sub" id="progress-sub"></p>
+            <div id="progress-chart" class="progress-chart"></div>
+          </section>
         </details>
 
         <p class="disclaimer-inline"><svg class="ic"><use href="#i-info"/></svg> This is general guidance, not medical advice. Check with your doctor before using melatonin, especially if you're pregnant, take other medicines, or have a sleep disorder.</p>
@@ -359,16 +361,25 @@
 
     <section id="science" class="wrap prose-section" aria-labelledby="science-title">
       <p class="eyebrow">How it works</p>
-      <h2 id="science-title">Your body clock moves slowly. Light moves it.</h2>
-      <div class="science-grid">
-        <div class="card sci-card">
-          <h3>1 · About an hour a day</h3>
-          <p class="sci-lead">Your body clock catches up about an hour a day after flying east, and a little faster after flying west.</p>
-          <details class="sci-more"><summary>The details</summary><p>Your body clock adjusts gradually. The planner uses the CDC's average rates: about <strong>1 hour a day</strong> when shifting earlier (eastward) and <strong>1.5 hours a day</strong> when shifting later (westward)<a class="ref" href="#ref-1">[1]</a>. Estimates vary; the AASM's patient guide uses about one day per time zone<a class="ref" href="#ref-4">[4]</a>, so treat "adjusted by" as a best case.</p></details>
-        </div>
-        <div class="card sci-card">
-          <h3>2 · Light is what moves it</h3>
-          <p class="sci-lead">Bright light early in your day pulls your clock earlier. Bright light late in your evening pushes it later. Your plan says which, and when.</p>
+      <h2 id="science-title">Why jet lag happens, and how your plan fixes it</h2>
+      <ol class="how-steps">
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-clock"/></svg></span><h3>Your body runs on a clock</h3><p>It decides when you feel sleepy, hungry and alert. After a long flight it's still set to home time. That mismatch is jet lag.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-cal"/></svg></span><h3>It only moves about an hour a day</h3><p>So crossing 6 time zones can leave you out of sync for most of a week. Flying east is usually harder than flying west.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-sun"/></svg></span><h3>Light is what moves it</h3><p>Bright light at the right time of day nudges your clock toward local time. At the wrong time, it pushes the wrong way. Your plan tells you when.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-home"/></svg></span><h3>Short trip? Stay on home time</h3><p>If you're only away for a couple of days, it's easier not to adjust at all. The planner works this out for you.</p></li>
+      </ol>
+      <div class="card light-guide">
+        <div class="lg-col"><span class="how-ic"><svg class="ic"><use href="#i-sun"/></svg></span><div><h3>Flying east</h3><p>Get bright light in the <strong>morning</strong>. Keep your evenings dim.</p></div></div>
+        <div class="lg-col"><span class="how-ic lg-west"><svg class="ic"><use href="#i-moon"/></svg></span><div><h3>Flying west</h3><p>Get bright light in the <strong>evening</strong>. Keep your mornings dim.</p></div></div>
+        <p class="lg-note">Very long trips can be the other way round. Your plan gives the exact times for your trip.</p>
+      </div>
+      <details class="science-more">
+        <summary>The science behind it, with sources</summary>
+        <div class="science-more-body">
+          <h3>How fast the body clock moves</h3>
+          <p>Your body clock adjusts gradually. The planner uses the CDC's average rates: about <strong>1 hour a day</strong> when shifting earlier (eastward) and <strong>1.5 hours a day</strong> when shifting later (westward)<a class="ref" href="#ref-1">[1]</a>. Estimates vary; the AASM's patient guide uses about one day per time zone<a class="ref" href="#ref-4">[4]</a>, so treat "adjusted by" as a best case.</p>
+          <h3>Why the timing of light matters</h3>
+          <p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong><a class="ref" href="#ref-7">[7]</a>. Get it the wrong way round and you adjust in the wrong direction.</p>
           <figure class="prc" aria-label="Diagram: light before the body's temperature low point shifts the clock later; light after it shifts the clock earlier.">
             <svg viewBox="0 0 320 120" role="img">
               <title>Light before the temperature low point delays the clock; light after it advances the clock</title>
@@ -382,19 +393,12 @@
               <text x="160" y="110" class="prc-l">body temperature low (≈ wake − 3 h)</text>
             </svg>
           </figure>
-          <details class="sci-more"><summary>The details</summary><p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong><a class="ref" href="#ref-7">[7]</a>. Get it the wrong way round and you adjust in the wrong direction.</p></details>
+          <h3>Big trips east</h3>
+          <p>After flying 8 or more zones east, your body's low point first lands in the local <em>morning</em>, so morning light would push your clock the wrong way<a class="ref" href="#ref-3">[3]</a>. The planner still shifts you earlier, but has you <strong>avoid early-morning light</strong> at first and get light later in the day, moving the windows earlier each day. If 9+ hours would still need shifting when you land (for example with no prep days), the clock tends to drift <em>later</em> instead, so the plan goes that way<a class="ref" href="#ref-6">[6]</a>. That's why a very long trip east, such as the US Midwest to Japan, can come out as a shift <em>later</em>, with evening light.</p>
+          <h3>Short trips</h3>
+          <p>For stays of <strong>2 days or less</strong>, keep your home sleep, meal and activity times as closely as you can instead of adapting<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-2">[2]</a>. "Meet halfway" is offered as an extra option but isn't part of CDC or AASM guidance. The planner also keeps home time for stays of up to 3 days when your body clock couldn't catch up before the flight home anyway.</p>
         </div>
-        <div class="card sci-card">
-          <h3>3 · Big trips east can work in reverse</h3>
-          <p class="sci-lead">After a big jump east, early-morning light can push you the wrong way. So the plan starts your light later in the day and moves it earlier, or goes the other way round the clock when that's quicker.</p>
-          <details class="sci-more"><summary>The details</summary><p>After flying 8 or more zones east, your body's low point first lands in the local <em>morning</em>, so morning light would push your clock the wrong way<a class="ref" href="#ref-3">[3]</a>. The planner still shifts you earlier, but has you <strong>avoid early-morning light</strong> at first and get light later in the day, moving the windows earlier each day. If 9+ hours would still need shifting when you land (for example with no prep days), the clock tends to drift <em>later</em> instead, so the plan goes that way<a class="ref" href="#ref-6">[6]</a>. That's why a very long trip east, such as the US Midwest to Japan, can come out as a shift <em>later</em>, with evening light.</p></details>
-        </div>
-        <div class="card sci-card">
-          <h3>4 · Short trips: stay on home time</h3>
-          <p class="sci-lead">For a stay of about 2 days or less, keep your home sleep times instead of adjusting.</p>
-          <details class="sci-more"><summary>The details</summary><p>For stays of <strong>2 days or less</strong>, keep your home sleep, meal and activity times as closely as you can instead of adapting<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-2">[2]</a>. "Meet halfway" is offered as an extra option but isn't part of CDC or AASM guidance. The planner also keeps home time for stays of up to 3 days when your body clock couldn't catch up before the flight home anyway.</p></details>
-        </div>
-      </div>
+      </details>
     </section>
 
     <section id="protocol" class="wrap prose-section" aria-labelledby="protocol-title">
