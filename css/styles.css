@@ -256,6 +256,7 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 @media (max-width: 599px) {
   .form-actions { position: sticky; bottom: 0; margin: 18px -18px -22px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
   .form-actions .btn-primary { flex: 1; }
+  .form-actions .btn { white-space: nowrap; padding: 0 14px; }
 }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; font: 600 .95rem var(--font-body); cursor: pointer; border: 1px solid transparent; text-decoration: none; }
 .btn-primary { background: var(--ink); color: var(--bg); }
@@ -267,8 +268,24 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 
 /* ---------- Preview card ---------- */
 .preview-card { padding: 22px; min-height: 180px; }
-.preview-empty { display: grid; place-items: center; text-align: center; gap: 10px; color: var(--muted); padding: 24px 8px; }
-.preview-empty p { margin: 0; max-width: 20rem; }
+.preview-empty { display: grid; gap: 12px; color: var(--ink-2); padding: 4px 2px; }
+.preview-empty p { margin: 0; }
+.preview-empty-title { font: 600 1.15rem var(--font-display); color: var(--ink); }
+.preview-gets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.preview-gets li { position: relative; padding-left: 26px; }
+.preview-gets li::before { content: ""; position: absolute; left: 2px; top: .42em; width: 12px; height: 7px; border: solid var(--accent-ink); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.preview-empty-hint { color: var(--muted); font-size: .9rem; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* optional settings, folded under "More options" */
+.more-opts { border-top: 1px solid var(--line); }
+.more-opts-head { display: grid; grid-template-columns: 1fr 20px; gap: 2px 10px; align-items: center; padding: 16px 0; cursor: pointer; list-style: none; }
+.more-opts-head::-webkit-details-marker { display: none; }
+.more-opts-head > span:first-child { font-weight: 650; font-size: .95rem; }
+.more-opts-head small { grid-column: 1; color: var(--muted); font-size: .85rem; }
+.more-opts-head .chev { grid-column: 2; grid-row: 1 / span 2; }
+.more-opts[open] #more-opts-sum { display: none; }
+.more-opts[open] > .more-opts-head .chev { transform: rotate(225deg); margin-top: 4px; }
+.more-opts > .group:first-of-type { border-top: 0; padding-top: 4px; }
 .pv-clocks { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .pv-clock { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0; }
 .pv-city { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -353,7 +370,7 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .compare tr.chosen td { font-weight: 650; }
 .event-tips { margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .9rem; display: grid; gap: 4px; }
 
-.leg-switch { display: inline-grid; margin-top: 22px; }
+.leg-switch { display: inline-grid; margin: 0 0 14px; }
 .leg-switch[hidden] { display: none; }
 .leg-switch span { padding: 0 16px; font-weight: 600; font-size: .92rem; }
 
@@ -571,6 +588,11 @@ body.show-learn .learn-card { display: none; }
 .sci-card { padding: 20px; }
 .sci-card h3 { font-size: 1.15rem; }
 .sci-card p { color: var(--ink-2); margin: 0; }
+.sci-card .sci-lead { color: var(--ink); font-size: 1.02rem; }
+.sci-more { margin-top: 10px; }
+.sci-more summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--accent-ink); padding: 6px 0; width: max-content; }
+.sci-more[open] summary { margin-bottom: 4px; }
+.sci-more p { font-size: .94rem; }
 .prc { margin: 14px 0 0; }
 .prc svg { width: 100%; max-width: 380px; height: auto; display: block; }
 .prc-delay { fill: color-mix(in srgb, var(--sleep) 18%, var(--surface)); stroke: var(--sleep); }

@@ -443,10 +443,17 @@ function buildLeg(o) {
 // Strategy selection
 
 // Short stays (2 days or less) across 3+ zones: keep home time (CDC; AASM 2007). Otherwise adjust.
-function autoStrategy(diff, choice, tripDays) {
+// A stay of up to 3 days also keeps home time when the body clock couldn't catch up before the flight
+// home anyway: shifting only partway just means jet lag in both directions.
+export const SHORT_STAY_DAYS = 2;
+export const BORDERLINE_STAY_DAYS = 3;
+function autoStrategy(diff, choice, tripDays, adjustsInTime) {
   const zones = Math.abs(diff);
   if (zones < 1) return { strategy: 'adjust', reason: 'small' };
-  if (tripDays != null && tripDays <= 2 && zones >= 3) return { strategy: 'home', reason: 'short' };
+  if (tripDays != null && zones >= 3) {
+    if (tripDays <= SHORT_STAY_DAYS) return { strategy: 'home', reason: 'short' };
+    if (tripDays <= BORDERLINE_STAY_DAYS && !adjustsInTime()) return { strategy: 'home', reason: 'short' };
+  }
   return { strategy: 'adjust', reason: tripDays != null ? 'long' : 'noreturn' };
 }
 
@@ -466,7 +473,6 @@ export function buildPlan(input) {
   const diff = norm12(oD - oH);
   const choice = chooseShift(diff, input.prepDays || 0);
   const tripDays = times.retDepUtc ? (times.retDepUtc - times.arrUtc) / DAY : null;
-  const auto = autoStrategy(diff, choice, tripDays);
 
   // the body is anchored to home time as it was when the plan starts (matters if DST changes mid-prep)
   const bodyHome = offsetHours(home.tz, times.depUtc - ((input.prepDays || 0) + 1) * DAY);
@@ -476,6 +482,7 @@ export function buildPlan(input) {
     bodyStart: bodyHome, strategy, melatonin: input.melatonin, caffeine: input.caffeine,
     hardEnd: times.retDepUtc,
   });
+  const auto = autoStrategy(diff, choice, tripDays, () => legFor('adjust').adjustedAt != null);
 
   let strategy = auto.strategy;
   let reason = auto.reason;

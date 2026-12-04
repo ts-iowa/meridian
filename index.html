@@ -147,7 +147,7 @@
             </div>
             <div class="field">
               <label for="dep-time">Departure time <span class="hint" data-hint="from">local</span></label>
-              <input id="dep-time" type="time" required value="18:00">
+              <input id="dep-time" type="time" required>
             </div>
           </div>
           <div class="seg" role="radiogroup" aria-label="How to enter the arrival">
@@ -205,43 +205,46 @@
           </div>
         </fieldset>
 
-        <fieldset class="group">
-          <legend>Days to prepare before you fly</legend>
-          <div class="seg seg-4" role="radiogroup" aria-label="Preparation days">
-            <label><input type="radio" name="prep" value="0"><span>None</span></label>
-            <label><input type="radio" name="prep" value="1"><span>1 day</span></label>
-            <label><input type="radio" name="prep" value="2"><span>2 days</span></label>
-            <label><input type="radio" name="prep" value="3" checked><span>3 days</span></label>
-          </div>
-          <p class="field-note">Each prep day moves your sleep about an hour toward the destination.</p>
-        </fieldset>
-
-        <fieldset class="group">
-          <legend>Your goal</legend>
-          <div class="goal-grid" role="radiogroup">
-            <label class="goal"><input type="radio" name="goal" value="auto" checked><span><strong>Let the planner decide</strong><small>Home time for stays of 2 days or less, otherwise fully adjust</small></span></label>
-            <label class="goal"><input type="radio" name="goal" value="adjust"><span><strong>Fully adjust</strong><small>Get onto local time as fast as possible</small></span></label>
-            <label class="goal"><input type="radio" name="goal" value="home"><span><strong>Stay on home time</strong><small>Best for very short trips</small></span></label>
-            <label class="goal"><input type="radio" name="goal" value="partial"><span><strong>Meet halfway</strong><small>Shift about half the gap. Not part of CDC/AASM guidance</small></span></label>
-            <label class="goal"><input type="radio" name="goal" value="event"><span><strong>Be sharp for an event</strong><small>A meeting, race or ceremony at a set time</small></span></label>
-          </div>
-          <div class="grid-2" id="event-fields" hidden>
-            <div class="field">
-              <label for="ev-date">Event date</label>
-              <input id="ev-date" type="date">
+        <details class="more-opts" id="more-opts">
+          <summary class="more-opts-head"><span>More options</span><small id="more-opts-sum">3 prep days · planner decides · melatonin and caffeine tips on</small><span class="chev" aria-hidden="true"></span></summary>
+          <fieldset class="group">
+            <legend>Days to prepare before you fly</legend>
+            <div class="seg seg-4" role="radiogroup" aria-label="Preparation days">
+              <label><input type="radio" name="prep" value="0"><span>None</span></label>
+              <label><input type="radio" name="prep" value="1"><span>1 day</span></label>
+              <label><input type="radio" name="prep" value="2"><span>2 days</span></label>
+              <label><input type="radio" name="prep" value="3" checked><span>3 days</span></label>
             </div>
-            <div class="field">
-              <label for="ev-time">Event time <span class="hint" data-hint="to">local</span></label>
-              <input id="ev-time" type="time" value="09:00">
-            </div>
-          </div>
-        </fieldset>
+            <p class="field-note">Each prep day moves your sleep about an hour toward the destination.</p>
+          </fieldset>
 
-        <fieldset class="group">
-          <legend>Include</legend>
-          <label class="switch"><input type="checkbox" id="opt-mel" checked><span class="track" aria-hidden="true"></span><span>Melatonin timing <small>(eastward trips of 5+ time zones; ask your doctor first)</small></span></label>
-          <label class="switch"><input type="checkbox" id="opt-caf" checked><span class="track" aria-hidden="true"></span><span>Caffeine guidance</span></label>
-        </fieldset>
+          <fieldset class="group">
+            <legend>Your goal</legend>
+            <div class="goal-grid" role="radiogroup">
+              <label class="goal"><input type="radio" name="goal" value="auto" checked><span><strong>Let the planner decide</strong><small>Home time for short stays, otherwise fully adjust</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="adjust"><span><strong>Fully adjust</strong><small>Get onto local time as fast as possible</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="home"><span><strong>Stay on home time</strong><small>Best for very short trips</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="partial"><span><strong>Meet halfway</strong><small>Shift about half the gap. Not part of CDC/AASM guidance</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="event"><span><strong>Be sharp for an event</strong><small>A meeting, race or ceremony at a set time</small></span></label>
+            </div>
+            <div class="grid-2" id="event-fields" hidden>
+              <div class="field">
+                <label for="ev-date">Event date</label>
+                <input id="ev-date" type="date">
+              </div>
+              <div class="field">
+                <label for="ev-time">Event time <span class="hint" data-hint="to">local</span></label>
+                <input id="ev-time" type="time" value="09:00">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Include</legend>
+            <label class="switch"><input type="checkbox" id="opt-mel" checked><span class="track" aria-hidden="true"></span><span>Melatonin timing <small>(eastward trips of 5+ time zones; ask your doctor first)</small></span></label>
+            <label class="switch"><input type="checkbox" id="opt-caf" checked><span class="track" aria-hidden="true"></span><span>Caffeine guidance</span></label>
+          </fieldset>
+        </details>
 
         <p class="form-error" id="form-error" role="alert" hidden></p>
         <div class="form-actions">
@@ -253,8 +256,14 @@
 
       <aside class="card preview-card" id="preview" aria-live="polite">
         <div class="preview-empty">
-          <svg class="ic ic-lg"><use href="#i-clock"/></svg>
-          <p>Pick where you're flying from and to. The time gap, direction and both local clocks show up here as you type.</p>
+          <p class="preview-empty-title">What you'll get</p>
+          <ul class="preview-gets">
+            <li>When to sleep, starting a few days before you fly</li>
+            <li>When to get bright light, and when to avoid it</li>
+            <li>What to do on the plane</li>
+            <li>Coffee and melatonin timing, if you want them</li>
+          </ul>
+          <p class="preview-empty-hint">Pick where you're flying from and to, and the time difference shows up here.</p>
         </div>
       </aside>
     </section>
@@ -278,15 +287,15 @@
           </div>
         </div>
 
-        <div class="stats" id="stats"></div>
-        <div id="strategy-box"></div>
-        <div id="now-box"></div>
-        <div id="event-box"></div>
-
         <div class="seg leg-switch" id="leg-tabs" role="radiogroup" aria-label="Which flight to show" hidden>
           <label><input type="radio" name="leg" value="out" checked><span>Outbound</span></label>
           <label><input type="radio" name="leg" value="return"><span>Return home</span></label>
         </div>
+
+        <div class="stats" id="stats"></div>
+        <div id="strategy-box"></div>
+        <div id="now-box"></div>
+        <div id="event-box"></div>
 
         <div class="days-head">
           <h3 class="section-sub">Day by day</h3>
@@ -353,12 +362,13 @@
       <h2 id="science-title">Your body clock moves slowly. Light moves it.</h2>
       <div class="science-grid">
         <div class="card sci-card">
-          <h3>1 · About 1–1.5 hours a day</h3>
-          <p>Your body clock adjusts gradually. The planner uses the CDC's average rates: about <strong>1 hour a day</strong> when shifting earlier (eastward) and <strong>1.5 hours a day</strong> when shifting later (westward)<a class="ref" href="#ref-1">[1]</a>. Estimates vary; the AASM's patient guide uses about one day per time zone<a class="ref" href="#ref-4">[4]</a>, so treat "adjusted by" as a best case.</p>
+          <h3>1 · About an hour a day</h3>
+          <p class="sci-lead">Your body clock catches up about an hour a day after flying east, and a little faster after flying west.</p>
+          <details class="sci-more"><summary>The details</summary><p>Your body clock adjusts gradually. The planner uses the CDC's average rates: about <strong>1 hour a day</strong> when shifting earlier (eastward) and <strong>1.5 hours a day</strong> when shifting later (westward)<a class="ref" href="#ref-1">[1]</a>. Estimates vary; the AASM's patient guide uses about one day per time zone<a class="ref" href="#ref-4">[4]</a>, so treat "adjusted by" as a best case.</p></details>
         </div>
         <div class="card sci-card">
-          <h3>2 · Timing is everything</h3>
-          <p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong><a class="ref" href="#ref-7">[7]</a>. Get it the wrong way round and you adjust in the wrong direction.</p>
+          <h3>2 · Light is what moves it</h3>
+          <p class="sci-lead">Bright light early in your day pulls your clock earlier. Bright light late in your evening pushes it later. Your plan says which, and when.</p>
           <figure class="prc" aria-label="Diagram: light before the body's temperature low point shifts the clock later; light after it shifts the clock earlier.">
             <svg viewBox="0 0 320 120" role="img">
               <title>Light before the temperature low point delays the clock; light after it advances the clock</title>
@@ -372,14 +382,17 @@
               <text x="160" y="110" class="prc-l">body temperature low (≈ wake − 3 h)</text>
             </svg>
           </figure>
+          <details class="sci-more"><summary>The details</summary><p>Your body temperature bottoms out about 2–4 hours before your usual wake time; the planner uses 3 hours<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Bright light in the hours <strong>after</strong> that low point moves your clock <strong>earlier</strong>. Light in the hours <strong>before</strong> it moves your clock <strong>later</strong><a class="ref" href="#ref-7">[7]</a>. Get it the wrong way round and you adjust in the wrong direction.</p></details>
         </div>
         <div class="card sci-card">
-          <h3>3 · Big eastward trips: the rule can flip</h3>
-          <p>After flying 8 or more zones east, your body's low point first lands in the local <em>morning</em>, so morning light would push your clock the wrong way<a class="ref" href="#ref-3">[3]</a>. The planner still shifts you earlier, but has you <strong>avoid early-morning light</strong> at first and get light later in the day, moving the windows earlier each day. If 9+ hours would still need shifting when you land (for example with no prep days), the clock tends to drift <em>later</em> instead, so the plan goes that way<a class="ref" href="#ref-6">[6]</a>. Chicago → Tokyo is simply a 10-hour <em>later</em> shift (Tokyo is 14 h ahead), so it gets evening light.</p>
+          <h3>3 · Big trips east can work in reverse</h3>
+          <p class="sci-lead">After a big jump east, early-morning light can push you the wrong way. So the plan starts your light later in the day and moves it earlier, or goes the other way round the clock when that's quicker.</p>
+          <details class="sci-more"><summary>The details</summary><p>After flying 8 or more zones east, your body's low point first lands in the local <em>morning</em>, so morning light would push your clock the wrong way<a class="ref" href="#ref-3">[3]</a>. The planner still shifts you earlier, but has you <strong>avoid early-morning light</strong> at first and get light later in the day, moving the windows earlier each day. If 9+ hours would still need shifting when you land (for example with no prep days), the clock tends to drift <em>later</em> instead, so the plan goes that way<a class="ref" href="#ref-6">[6]</a>. That's why a very long trip east, such as the US Midwest to Japan, can come out as a shift <em>later</em>, with evening light.</p></details>
         </div>
         <div class="card sci-card">
           <h3>4 · Short trips: stay on home time</h3>
-          <p>For stays of <strong>2 days or less</strong>, keep your home sleep, meal and activity times as closely as you can instead of adapting<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-2">[2]</a>. "Meet halfway" is offered as an extra option but isn't part of CDC or AASM guidance.</p>
+          <p class="sci-lead">For a stay of about 2 days or less, keep your home sleep times instead of adjusting.</p>
+          <details class="sci-more"><summary>The details</summary><p>For stays of <strong>2 days or less</strong>, keep your home sleep, meal and activity times as closely as you can instead of adapting<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-2">[2]</a>. "Meet halfway" is offered as an extra option but isn't part of CDC or AASM guidance. The planner also keeps home time for stays of up to 3 days when your body clock couldn't catch up before the flight home anyway.</p></details>
         </div>
       </div>
     </section>
@@ -422,7 +435,7 @@
           <ul>
             <li><strong>Flying east</strong> (e.g. US → Europe): bright light in the <strong>morning</strong>; avoid it in the evening<a class="ref" href="#ref-1">[1]</a>.</li>
             <li><strong>Flying west</strong> (e.g. Europe → US): bright light in the <strong>evening</strong>; avoid it in the morning<a class="ref" href="#ref-1">[1]</a>.</li>
-            <li><strong>8+ zones:</strong> the rule can flip. Your plan above gives exact windows<a class="ref" href="#ref-3">[3]</a><a class="ref" href="#ref-6">[6]</a>.</li>
+            <li><strong>8+ zones:</strong> the rule can flip. Your plan gives exact windows<a class="ref" href="#ref-3">[3]</a><a class="ref" href="#ref-6">[6]</a>.</li>
           </ul>
         </li>
         <li class="card step">

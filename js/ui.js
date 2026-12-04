@@ -97,6 +97,19 @@ function syncModes() {
   $('#arr-fields').hidden = dur;
   $('#dur-fields').hidden = !dur;
   $('#event-fields').hidden = radio('goal') !== 'event';
+  updateOptsSummary();
+}
+
+// The folded "More options" shows its current choices, so nothing hidden is a surprise
+const GOAL_SHORT = { auto: 'planner decides', adjust: 'fully adjust', home: 'stay on home time', partial: 'meet halfway', event: 'sharp for an event' };
+function updateOptsSummary() {
+  const p = Number(radio('prep') ?? 3);
+  const tips = [els.mel.checked && 'melatonin', els.caf.checked && 'caffeine'].filter(Boolean);
+  $('#more-opts-sum').textContent = [
+    p ? `${p} prep day${p === 1 ? '' : 's'}` : 'No prep days',
+    GOAL_SHORT[radio('goal')] || GOAL_SHORT.auto,
+    tips.length ? `${tips.join(' and ')} tips on` : 'no melatonin or caffeine tips',
+  ].join(' · ');
 }
 
 function readForm() {
@@ -251,10 +264,11 @@ function arcPath(cx, cy, r, a0, a1) {
 }
 
 let previewTimer = null;
+const EMPTY_PREVIEW = els.preview.innerHTML; // the "What you'll get" card from the page
 function updatePreview() {
   const { from, to } = state;
   if (!from || !to) {
-    els.preview.innerHTML = `<div class="preview-empty">${icon('clock').replace('class="ic"', 'class="ic ic-lg"')}<p>Pick where you're flying from and to. The time gap, direction and both local clocks show up here as you type.</p></div>`;
+    els.preview.innerHTML = EMPTY_PREVIEW;
     els.flightNote.textContent = '';
     return;
   }
@@ -360,35 +374,65 @@ function visibleRows(leg) {
 
 function renderResults() {
   const plan = state.plan;
-  const s = plan.summary;
-  const out = plan.out;
-  const raw = s.oD - s.oH;
-  $('#results-title').textContent = `${shortName(s.home)} → ${shortName(s.dest)}`;
-  $('#results-eyebrow').textContent = `Your plan · departs ${fD(s.home.tz, plan.times.depUtc)}`;
-
-  let adjValue; let adjSub;
-  if (s.strategy === 'home') { adjValue = 'Home time'; adjSub = 'No shift needed'; }
-  else if (out.adjustedDate) {
-    adjValue = fDiso(out.adjustedDate);
-    adjSub = out.daysToAdjust === 0 ? 'By the time you land' : `${out.daysToAdjust} day${out.daysToAdjust === 1 ? '' : 's'} after landing${s.strategy === 'partial' ? ' (halfway)' : ''}`;
-  } else { adjValue = 'After the trip'; adjSub = 'Keep following the plan'; }
-  const shiftVal = out.P === 0 ? 'None' : `${fHours(out.P)} ${out.P > 0 ? 'earlier' : 'later'}`;
-  $('#stats').innerHTML = [
-    ['Time difference', `${raw > 0 ? '+' : raw < 0 ? '−' : ''}${fHours(raw)}`, Math.abs(raw) < 0.01 ? 'Same time zone' : `${esc(shortName(s.dest))} is ${raw > 0 ? 'ahead' : 'behind'}`],
-    ['Body clock', shiftVal, s.strategy === 'home' ? 'Holding home time'
-      : s.strategy === 'adjust' && !out.choice.flipped && Math.abs(Math.abs(out.P) - s.zones) >= 0.5 ? 'A clock change before you fly covers the rest'
-        : out.dir === 'advance' ? 'About 1 h a day' : out.dir === 'delay' ? 'About 1.5 h a day' : 'Nothing to shift'],
-    ['Adjusted by', adjValue, adjSub],
-    ['Flight', fDur(s.flightMin), `Lands ${fT(s.dest.tz, plan.times.arrUtc)}, ${fD(s.dest.tz, plan.times.arrUtc)}`],
-  ].map(([l, v, sub]) => `<div class="card stat"><div class="stat-label">${l}</div><div class="stat-value">${esc(v)}</div><div class="stat-sub">${sub}</div></div>`).join('');
-
-  $('#strategy-box').innerHTML = strategyCallout(plan);
   $('#habits').innerHTML = habitsHTML(plan);
-  renderEvent();
   $('#leg-tabs').hidden = !plan.ret;
   setRadio('leg', state.leg);
   renderLeg();
   renderNow();
+}
+
+// Title, summary tiles, strategy and event card for the flight on screen (outbound or the trip home)
+function renderSummary(leg) {
+  const plan = state.plan;
+  const s = plan.summary;
+  const isRet = leg.leg === 'return';
+  const raw = leg.oD - leg.oH;
+  $('#results-title').textContent = `${shortName(leg.origin)} → ${shortName(leg.dest)}`;
+  $('#results-eyebrow').textContent = `${isRet ? 'Flight home' : 'Your plan'} · departs ${fD(leg.origin.tz, leg.depUtc)}`;
+
+  let adjValue; let adjSub;
+  if (!isRet && s.strategy === 'home') { adjValue = 'Home time'; adjSub = 'No shift needed'; }
+  else if (leg.adjustedDate) {
+    adjValue = fDiso(leg.adjustedDate);
+    adjSub = leg.daysToAdjust === 0 ? 'By the time you land' : `${leg.daysToAdjust} day${leg.daysToAdjust === 1 ? '' : 's'} after landing${!isRet && s.strategy === 'partial' ? ' (halfway)' : ''}`;
+  } else if (!isRet && plan.ret) { adjValue = 'Not before you fly home'; adjSub = 'You\'ll be partly adjusted'; }
+  else { adjValue = 'After the plan ends'; adjSub = 'Keep the same routine'; }
+  const shiftVal = leg.P === 0 ? 'None' : `${fHours(leg.P)} ${leg.P > 0 ? 'earlier' : 'later'}`;
+  const flightMin = (leg.arrUtc - leg.depUtc) / MIN;
+  let clockSub;
+  if (!isRet && s.strategy === 'home') clockSub = 'Holding home time';
+  else if (isRet && leg.dir === 'none') clockSub = s.strategy === 'home' ? 'You kept home time' : 'Nothing to shift';
+  else if (!isRet && s.strategy === 'adjust' && !leg.choice.flipped && Math.abs(Math.abs(leg.P) - s.zones) >= 0.5) clockSub = 'A clock change before you fly covers the rest';
+  else clockSub = leg.dir === 'advance' ? 'About 1 h a day' : leg.dir === 'delay' ? 'About 1.5 h a day' : 'Nothing to shift';
+  $('#stats').innerHTML = [
+    ['Time difference', `${raw > 0 ? '+' : raw < 0 ? '−' : ''}${fHours(raw)}`, Math.abs(raw) < 0.01 ? 'Same time zone' : `${esc(shortName(leg.dest))} is ${raw > 0 ? 'ahead' : 'behind'}`],
+    ['Body clock', shiftVal, clockSub],
+    ['Adjusted by', adjValue, adjSub],
+    ['Flight', fDur(flightMin), `Lands ${fT(leg.dest.tz, leg.arrUtc)}, ${fD(leg.dest.tz, leg.arrUtc)}`],
+  ].map(([l, v, sub]) => `<div class="card stat"><div class="stat-label">${l}</div><div class="stat-value">${esc(v)}</div><div class="stat-sub">${sub}</div></div>`).join('');
+
+  $('#strategy-box').innerHTML = isRet ? returnCallout(plan, leg) : strategyCallout(plan);
+  if (isRet) $('#event-box').innerHTML = ''; else renderEvent();
+}
+
+const rule = (ic, html) => `<li>${icon(ic)}<span>${html}</span></li>`;
+
+function returnCallout(plan, leg) {
+  const clock = (m) => fT('UTC', Date.UTC(2000, 0, 1) + m * MIN);
+  const bed = clock(plan.input.bed); const wake = clock(plan.input.wake);
+  const rules = [];
+  let title; let ic = 'home'; let flip = '';
+  if (leg.dir === 'none') {
+    title = plan.summary.strategy === 'home' ? 'You kept home time, so there\'s nothing to undo' : 'No real shift needed';
+    rules.push(rule('bed', `Back home, sleep <b>${bed}–${wake}</b> as usual`));
+  } else {
+    title = `Move your body clock ${fHours(leg.P)} ${leg.dir === 'advance' ? 'earlier' : 'later'}`;
+    rules.push(rule('sun', leg.dir === 'advance' ? '<b>Morning</b> light' : '<b>Evening</b> light'));
+    rules.push(rule('shades', leg.dir === 'advance' ? '<b>Dim</b> evenings' : '<b>Dim</b> mornings'));
+    rules.push(rule('bed', `Back home, sleep <b>${bed}–${wake}</b>`));
+    if (leg.choice.flipped) flip = `<p class="rule-flip">↺ Going the long way round: ${fHours(leg.choice.amount)} later is easier for your body than ${fHours(24 - leg.choice.amount)} earlier.</p>`;
+  }
+  return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><ul class="callout-rules">${rules.join('')}</ul>${flip}<p class="callout-note">For the trip home.</p></div></div>`;
 }
 
 function strategyCallout(plan) {
@@ -399,7 +443,6 @@ function strategyCallout(plan) {
   const [bed, wake] = targetSleep(plan);
   const to = esc(shortName(s.dest));
   // The plan in a few short rules, so it can be taken in at a glance
-  const rule = (ic, html) => `<li>${icon(ic)}<span>${html}</span></li>`;
   let title; let ic = 'sun'; let flip = '';
   const rules = [];
   if (s.strategy === 'home') {
@@ -428,7 +471,9 @@ function strategyCallout(plan) {
   if (s.reason === 'chosen' && s.autoStrategy !== s.strategy) {
     note = `You chose this goal. For this trip the planner would suggest ${{ adjust: 'fully adjusting', home: 'staying on home time', partial: 'meeting halfway' }[s.autoStrategy]}.`;
   } else if (s.reason === 'event') note = 'Chosen to make you sharpest for your event.';
-  else if (s.reason !== 'chosen') note = tripN != null ? `Based on your ${tripN}-day stay.` : 'Tip: add a return date. Trips of 2 days or less are better on home time.';
+  else if (s.reason === 'short' && s.strategy === 'home' && s.tripDays > 2) note = `Based on your ${tripN}-day stay: your body clock couldn't catch up before you fly home.`;
+  else if (s.reason !== 'chosen' && tripN != null) note = `Based on your ${tripN}-day stay.`;
+  else if (s.reason !== 'chosen' && s.zones >= 3) note = 'Tip: add a return date. For trips of 2 days or less, staying on home time is better.';
   return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><ul class="callout-rules">${rules.join('')}</ul>${flip}${note ? `<p class="callout-note">${note}</p>` : ''}</div></div>`;
 }
 
@@ -485,6 +530,7 @@ function currentLeg() {
 
 function renderLeg() {
   const leg = currentLeg();
+  renderSummary(leg);
   renderProgress(leg);
   renderSchedule(leg);
   renderDays(leg);
@@ -1021,7 +1067,11 @@ function build({ scroll = true } = {}) {
   showError('');
   const v = readForm();
   const res = toInput(v);
-  if (res.errors) { showError(res.errors[0]); return false; }
+  if (res.errors) {
+    if ($('#more-opts [aria-invalid]')) $('#more-opts').open = true; // e.g. a missing event date
+    showError(res.errors[0]);
+    return false;
+  }
   let plan;
   try { plan = buildPlan(res.input); } catch (e) { showError(e.message); return false; }
   state.plan = plan;
@@ -1236,7 +1286,10 @@ function init() {
   });
   $$('input[name="arr-mode"], input[name="goal"]').forEach((r) => r.addEventListener('change', syncModes));
   els.form.addEventListener('input', (e) => { if (!e.target.closest('.combo')) updatePreview(); });
-  els.form.addEventListener('change', (e) => { if (e.target.name === 'prep') updatePreview(); });
+  els.form.addEventListener('change', (e) => {
+    if (e.target.name === 'prep') updatePreview();
+    updateOptsSummary();
+  });
   els.form.addEventListener('submit', (e) => { e.preventDefault(); build(); });
   $('#example-btn')?.addEventListener('click', fillExample);
   $('#share-btn')?.addEventListener('click', share);

@@ -146,8 +146,20 @@ test('short trip (2 days or less) stays on home time', () => {
   assert.ok(m >= 4 * 60 && m <= 6 * 60, `home-time bedtime in Paris should be ~05:00, got ${m / 60}`);
 });
 
-test('stays over 2 days adjust; "meet halfway" only when chosen', () => {
-  const p = plan('new-york-united-states', 'paris-france', '2026-10-10', '18:00', '2026-10-11', '07:30', { retDate: '2026-10-13', retTime: hm('10:00') });
+test('a stay of up to 3 days keeps home time if the body clock could not catch up before the flight home', () => {
+  // London → Los Angeles, about 2.2 days on the ground: 8 h later takes ~5 days
+  const p = plan('london-united-kingdom', 'los-angeles-united-states', '2027-02-10', '11:00', '2027-02-10', '14:00', { retDate: '2027-02-12', retTime: hm('18:00'), prepDays: 0 });
+  assert.ok(p.summary.tripDays > 2 && p.summary.tripDays <= 3);
+  assert.equal(p.summary.strategy, 'home');
+  assert.equal(p.summary.reason, 'short');
+  // the same stay with a small shift that does finish in time still adjusts
+  const q = plan('new-york-united-states', 'reykjavik-iceland', '2026-10-10', '20:00', '2026-10-11', '06:00', { retDate: '2026-10-13', retTime: hm('12:00') });
+  assert.ok(q.out.adjustedAt != null, 'a 4 h shift with prep days is done before the flight home');
+  assert.equal(q.summary.strategy, 'adjust');
+});
+
+test('stays over 3 days adjust; "meet halfway" only when chosen', () => {
+  const p = plan('new-york-united-states', 'paris-france', '2026-10-10', '18:00', '2026-10-11', '07:30', { retDate: '2026-10-15', retTime: hm('10:00') });
   assert.equal(p.summary.strategy, 'adjust');
   const q = plan('new-york-united-states', 'paris-france', '2026-10-10', '18:00', '2026-10-11', '07:30', { retDate: '2026-10-15', retTime: hm('10:00'), goal: 'partial' });
   assert.equal(q.summary.strategy, 'partial');
