@@ -346,8 +346,11 @@ export function placeById(id) {
   return cityById(id);
 }
 
+// Letters that don't split into a base letter plus accent (so "tromso" finds Tromsø)
+const PLAIN = { ø: 'o', æ: 'ae', œ: 'oe', ß: 'ss', ł: 'l', đ: 'd', þ: 'th', ı: 'i' };
+
 function fold(s) {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[øæœßłđþı]/g, (ch) => PLAIN[ch]);
 }
 
 let zoneList = null;

@@ -336,6 +336,30 @@ test('the timeline draws each flight exactly once, whatever the direction', () =
   }
 });
 
+test('city search treats letters like ø as plain letters', () => {
+  assert.equal(searchPlaces('tromso')[0].name, 'Tromsø');
+  assert.equal(searchPlaces('TROMSØ')[0].name, 'Tromsø');
+});
+
+test('prep nights move about 1 h a day for any bedtime, including day sleepers', () => {
+  for (const bedH of [8, 9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 22, 23, 0, 1]) {
+    const bed = bedH * 60;
+    for (const [a, b, dt, ad, at] of [
+      ['new-york-united-states', 'london-united-kingdom', '18:00', '2026-09-11', '06:00'],
+      ['london-united-kingdom', 'new-york-united-states', '10:00', '2026-09-10', '13:00'],
+    ]) {
+      const p = plan(a, b, '2026-09-10', dt, ad, at, { bed, wake: (bed + 8 * 60) % 1440, prepDays: 3 });
+      const nights = p.out.sleeps.filter((s) => s.place === 'origin').sort((x, y) => x.start - y.start);
+      assert.ok(nights.length >= 3, `${a}→${b} bed ${bedH}: ${nights.length} prep nights`);
+      for (let i = 1; i < nights.length; i++) {
+        const gap = (nights[i].start - nights[i - 1].start) / HOUR;
+        assert.ok(gap >= 23 && gap <= 25, `${a}→${b} bed ${bedH}: nights ${gap} h apart`);
+        assert.ok(nights[i].start >= nights[i - 1].end, `${a}→${b} bed ${bedH}: nights overlap`);
+      }
+    }
+  }
+});
+
 test('invalid input gives a helpful error', () => {
   assert.throws(() => plan('new-york-united-states', 'london-united-kingdom', '2026-10-10', '19:00', '2026-10-10', '07:00'), /after departure/);
 });

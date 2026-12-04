@@ -99,17 +99,22 @@ export function resolveTimes(input) {
 // ---------------------------------------------------------------------------
 // One leg (outbound or return)
 
-function nightStart(tz, dateISO, bedMin) {
-  let b = mod(Math.round(bedMin), 1440);
-  if (b < 12 * 60) b += 1440; // after-midnight bedtimes belong to the previous evening's night
-  return zonedToUtc(tz, dateISO, b);
+// Minutes after midnight on `dateISO` at which that date's night starts. After-midnight bedtimes
+// belong to the previous evening's night. A shifted bedtime is placed within 12 h of the usual one
+// (refMin), so moving it across noon (day sleepers) never jumps the night a whole day.
+function nightOffset(bedMin, refMin = bedMin) {
+  let r = mod(Math.round(refMin), 1440);
+  if (r < 12 * 60) r += 1440;
+  return r + mod(Math.round(bedMin - refMin) + 720, 1440) - 720;
+}
+
+function nightStart(tz, dateISO, bedMin, refMin) {
+  return zonedToUtc(tz, dateISO, nightOffset(bedMin, refMin));
 }
 
 // End of that night's sleep on the wall clock (so a DST change overnight still wakes you at the usual time)
-function nightEnd(tz, dateISO, bedMin, sleepMin) {
-  let b = mod(Math.round(bedMin), 1440);
-  if (b < 12 * 60) b += 1440;
-  return zonedToUtc(tz, dateISO, b + sleepMin);
+function nightEnd(tz, dateISO, bedMin, sleepMin, refMin) {
+  return zonedToUtc(tz, dateISO, nightOffset(bedMin, refMin) + sleepMin);
 }
 
 function roundHalf(x) {
@@ -148,8 +153,8 @@ function buildLeg(o) {
   for (let j = -1; j < prep; j++) {
     const date = addDaysISO(depDate, -prep + j);
     const shiftH = sign * Math.min(j + 1, Math.abs(P));
-    const start = nightStart(origin.tz, date, originBed - shiftH * 60);
-    let end = nightEnd(origin.tz, date, originBed - shiftH * 60, sleepLen / MIN);
+    const start = nightStart(origin.tz, date, originBed - shiftH * 60, originBed);
+    let end = nightEnd(origin.tz, date, originBed - shiftH * 60, sleepLen / MIN, originBed);
     if (start >= depUtc - airportBuffer) continue;
     end = Math.min(end, down(depUtc - airportBuffer));
     if (end - start < 2 * HOUR) continue;

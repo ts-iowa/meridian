@@ -25,8 +25,14 @@
   <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    // apply saved theme before paint
-    try { const t = localStorage.getItem('meridian-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    // apply saved theme before paint, and match the browser bar to it
+    try {
+      const t = localStorage.getItem('meridian-theme');
+      if (t) {
+        document.documentElement.dataset.theme = t;
+        document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = t === 'dark' ? '#0e1424' : '#f6f4ef'; });
+      }
+    } catch (e) {}
   </script>
   <script type="module" src="js/ui.js"></script>
 </head>

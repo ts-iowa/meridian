@@ -38,6 +38,10 @@ const fTime = (tz, t) => fmt(tz, { hour: prefs.clock24 ? '2-digit' : 'numeric', 
 const fT = fTime;
 const fD = (tz, t) => fmt(tz, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(t));
 const fDiso = (iso) => fD('UTC', Date.parse(iso + 'T12:00:00Z'));
+// A time listed under a day but falling on the calendar day before it (a daytime sleeper wakes the
+// evening before) gets that weekday, so the row doesn't read backwards. Later times read as "that night".
+const prevDayTag = (r, x) => (localDateISO(r.tz, x) < r.date ? fD(r.tz, x).split(',')[0] : '');
+const notes = (...xs) => xs.filter(Boolean).join(' · ');
 const fRange = (tz, a, b) => `${fT(tz, a)}–${fT(tz, b)}`;
 function fBodyClock(hour) {
   const h = ((Math.round(hour * 4) / 4) % 24 + 24) % 24;
@@ -766,21 +770,21 @@ function tableHTML(leg, { print = false } = {}) {
     // wake-up: from a night on the ground, or (arrival day) from sleep on the plane
     let wake = r.wakes.map((w) => {
       const sh = leg.sleeps.find((x) => x.end === w.at)?.shiftH || 0;
-      return t(fT(tz, w.at), r.kind === 'prep' || r.kind === 'departure' ? shortShift(sh) : '');
+      return t(fT(tz, w.at), notes(prevDayTag(r, w.at), r.kind === 'prep' || r.kind === 'departure' ? shortShift(sh) : ''));
     }).join('');
     if (r.kind === 'arrival' && !wake && planeSleeps.length) wake = t(fT(tz, planeSleeps[planeSleeps.length - 1].end), 'on the plane');
     // bedtime: that night's sleep; on travel day it is on the plane, on destination time
-    let bed = r.beds.map((b) => t(fT(tz, b.at), r.kind === 'prep' ? shortShift(b.shiftH) : r.kind === 'arrival' && b.at - leg.arrUtc < 3 * HOUR ? 'after landing' : '')).join('');
+    let bed = r.beds.map((b) => t(fT(tz, b.at), notes(prevDayTag(r, b.at), r.kind === 'prep' ? shortShift(b.shiftH) : r.kind === 'arrival' && b.at - leg.arrUtc < 3 * HOUR ? 'after landing' : ''))).join('');
     if (r.kind === 'departure' && !bed && planeSleeps.length) bed = t(fT(dz, planeSleeps[0].start), planeNote(planeSleeps[0].start));
     // last caffeine: 6 h before that night's sleep, including sleep on the plane
-    let caf = r.caffeine.map((x) => t(fT(tz, x.at))).join('');
+    let caf = r.caffeine.map((x) => t(fT(tz, x.at), prevDayTag(r, x.at))).join('');
     if (r.kind === 'departure' && !caf && showCaf) {
       const firstWake = r.wakes.length ? r.wakes[r.wakes.length - 1].at : r.ownStart;
       const cut = planeSleeps.length ? planeSleeps[0].start - 6 * HOUR : null;
       if (cut != null) caf = cut <= firstWake ? t('none today', 'sleep on the plane') : cut >= leg.depUtc ? t(fT(dz, cut), planeNote(cut)) : t(fT(tz, cut));
     }
     const light = (list, kind) => list.filter((w) => w.end - w.start >= 20 * MIN)
-      .map((w) => t(fRange(tz, w.start, w.end), shortLight(w, tz, kind))).join('');
+      .map((w) => t(fRange(tz, w.start, w.end), notes(prevDayTag(r, w.start), shortLight(w, tz, kind)))).join('');
     const evNote = ev && ev.eventUtc >= r.ownStart && ev.eventUtc < r.ownEnd ? `<small class="ev">★ Event ${fT(tz, ev.eventUtc)}</small>` : '';
     body += `<tr class="k-${r.kind}">
       <th scope="row" data-label="Day"><b>${esc(fDiso(r.date))}</b><small>${esc(kindLabel(r))} · ${esc(shortName(r.place))}</small>${evNote}</th>
@@ -788,7 +792,7 @@ function tableHTML(leg, { print = false } = {}) {
       ${cell('Bright light', light(r.own.seek, 'seek'), 'c-seek')}
       ${cell('Avoid light', light(r.own.avoid, 'avoid'), 'c-avoid')}
       ${showCaf ? cell('Last caffeine', caf) : ''}
-      ${showMel ? cell('Melatonin', r.own.melatonin.map((m) => t(fT(tz, m.at))).join(''), 'c-mel') : ''}
+      ${showMel ? cell('Melatonin', r.own.melatonin.map((m) => t(fT(tz, m.at), prevDayTag(r, m.at))).join(''), 'c-mel') : ''}
       ${cell('Bedtime', bed, 'c-sleep')}
     </tr>`;
     if (r.kind === 'departure') {
@@ -812,7 +816,7 @@ function tableHTML(leg, { print = false } = {}) {
 function buildActions(leg, r) {
   const tz = r.tz;
   const acts = [];
-  const push = (t, o) => acts.push({ t, time: fT(tz, t), ...o });
+  const push = (t, o) => acts.push({ t, time: fT(tz, t), sub: prevDayTag(r, t), ...o });
   const isPost = r.kind === 'arrival' || r.kind === 'post';
 
   for (const w of r.wakes) {
@@ -1364,6 +1368,7 @@ function init() {
     const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const next = cur === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
+    $$('meta[name="theme-color"]').forEach((m) => { m.content = next === 'dark' ? '#0e1424' : '#f6f4ef'; });
     try { localStorage.setItem('meridian-theme', next); } catch { /* ignore */ }
   });
   $('#clock-toggle')?.addEventListener('click', () => {
