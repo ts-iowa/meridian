@@ -283,13 +283,19 @@
               <button type="button" class="link-btn" id="reset-btn">Start a new plan</button>
             </p>
           </div>
-          <div class="results-actions" role="toolbar" aria-label="Save or share this plan">
-            <button type="button" class="btn btn-primary" id="print-btn"><svg class="ic"><use href="#i-print"/></svg> Print summary</button>
-            <button type="button" class="btn btn-soft" id="ics-btn"><svg class="ic"><use href="#i-cal"/></svg> Add to calendar</button>
-            <button type="button" class="btn btn-soft" id="share-btn"><svg class="ic"><use href="#i-link"/></svg> <span>Copy link</span></button>
+          <div class="save-menu" id="save-menu">
+            <button type="button" class="btn btn-soft" id="save-toggle" aria-expanded="false" aria-controls="save-list">Save or share <span class="chev" aria-hidden="true"></span></button>
+            <div class="save-list" id="save-list" hidden>
+              <button type="button" id="print-btn"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg> Print summary</button>
+              <button type="button" id="ics-btn"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg> Add to calendar</button>
+              <button type="button" id="share-btn"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg> Copy link</button>
+            </div>
           </div>
         </div>
 
+        <div id="now-box"></div>
+
+        <section class="leg-block" id="leg-block" aria-label="Your flight's plan">
         <div class="leg-cards" id="leg-tabs" role="radiogroup" aria-label="Which flight's plan to show" hidden>
           <label class="leg-card"><input type="radio" name="leg" value="out" checked><span class="leg-card-body" id="leg-card-out"></span></label>
           <svg class="ic leg-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
@@ -300,11 +306,6 @@
           <span><strong>Flying back?</strong> Add your return date and get a plan for the trip home too.</span>
           <svg class="ic leg-add-go" aria-hidden="true"><use href="#i-arrow"/></svg>
         </button>
-
-        <div class="stats" id="stats"></div>
-        <div id="strategy-box"></div>
-        <div id="now-box"></div>
-        <div id="event-box"></div>
 
         <section class="card schedule-card" aria-labelledby="schedule-title">
           <div class="schedule-head">
@@ -317,9 +318,9 @@
                 <label><input type="radio" name="view" value="table" checked><span>Table</span></label>
                 <label><input type="radio" name="view" value="timeline"><span>Timeline</span></label>
               </div>
-              <button type="button" class="btn btn-soft btn-sm" id="print-btn-2" title="Print a summary with this view"><svg class="ic"><use href="#i-print"/></svg> Print</button>
             </div>
           </div>
+          <div class="sched-notes" id="schedule-notes" hidden></div>
           <ul class="legend-inline" id="schedule-legend">
             <li><i class="sw sw-sleep"></i>Sleep</li>
             <li><i class="sw sw-seek"></i>Bright light</li>
@@ -331,12 +332,7 @@
           <div id="schedule"></div>
         </section>
 
-
-        <section class="card habits-card" aria-labelledby="habits-title">
-          <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
-          <ul class="habits" id="habits"></ul>
-        </section>
-
+        <div id="event-box"></div>
 
         <details class="more" id="more-details">
           <summary class="more-head"><span>See it day by day</span><small>Each day as a checklist you can tick off, and a chart of your progress</small><span class="chev" aria-hidden="true"></span></summary>
@@ -353,18 +349,22 @@
             <div id="progress-chart" class="progress-chart"></div>
           </section>
         </details>
+        </section>
 
-        <p class="disclaimer-inline"><svg class="ic"><use href="#i-info"/></svg> This is general guidance, not medical advice. Check with your doctor before using melatonin, especially if you're pregnant, take other medicines, or have a sleep disorder.</p>
+        <section class="card habits-card" aria-labelledby="habits-title">
+          <h3 id="habits-title" class="card-title-sm">Every day until you've adjusted</h3>
+          <ul class="habits" id="habits"></ul>
+        </section>
 
-        <aside class="learn-card" id="learn-card" aria-labelledby="learn-title">
-          <h3 id="learn-title" class="card-title-sm">Want to know why this works?</h3>
-          <p class="learn-links">
+        <footer class="plan-foot">
+          <p class="disclaimer-inline"><svg class="ic"><use href="#i-info"/></svg> This is general guidance, not medical advice. Check with your doctor before using melatonin, especially if you're pregnant, take other medicines, or have a sleep disorder.</p>
+          <p class="learn-links learn-card" id="learn-card"><span>Why this works:</span>
             <a href="#science">How it works</a>
             <a href="#protocol">The 4 steps</a>
             <a href="#faq">Questions</a>
             <a href="#references">Sources</a>
           </p>
-        </aside>
+        </footer>
       </div>
     </section>
 

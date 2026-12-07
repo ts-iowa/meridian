@@ -335,6 +335,38 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   .results-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .results-actions #print-btn { grid-column: 1 / -1; }
 }
+/* "Save or share": print, calendar and link behind one button */
+.save-menu { position: relative; }
+.save-menu #save-toggle { min-height: 44px; gap: 10px; }
+.save-menu .chev { margin: -4px 2px 0; }
+#save-toggle[aria-expanded="true"] .chev { transform: rotate(225deg); margin-top: 4px; }
+.save-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; display: grid; gap: 2px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow); }
+.save-list[hidden] { display: none; }
+.save-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: none;
+  font: 550 .92rem var(--font-body); color: var(--ink); text-align: left; cursor: pointer; }
+.save-list button:hover { background: var(--surface-2); }
+.save-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.save-list .ic { color: var(--accent-ink); }
+@media (max-width: 599px) {
+  .save-menu, .save-menu #save-toggle { width: 100%; }
+  .save-list { left: 0; }
+}
+/* Everything that changes with the selected flight sits together below the flight cards */
+.leg-block { margin-top: 26px; }
+.leg-block .schedule-card { margin-top: 0; }
+.leg-block + .habits-card { margin-top: 22px; }
+/* The schedule's header says what this flight's plan does; notes only when something needs explaining */
+#schedule-sub strong { color: var(--ink); font-weight: 600; }
+.sched-notes { display: grid; justify-items: start; gap: 6px; margin: 0 0 12px; }
+.sched-notes[hidden] { display: none; }
+.sched-note { margin: 0; font-size: .85rem; color: var(--muted); }
+.sched-note.flip { padding: 6px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 550; }
+/* Disclaimer and "why this works" links, as one quiet footer */
+.plan-foot { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+.plan-foot .disclaimer-inline { margin: 0; }
+.plan-foot .learn-card { margin: 10px 0 0; padding: 0; border: 0; font-size: .9rem; }
+.plan-foot .learn-card > span { color: var(--muted); }
 .schedule-tools { display: flex; gap: 8px; align-items: center; }
 .btn-sm { min-height: 38px; padding: 0 12px; font-size: .86rem; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -385,7 +417,7 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .event-tips { margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .9rem; display: grid; gap: 4px; }
 
 /* Round trip: one card per flight, picked like a tab; each card is its own plan */
-.leg-cards { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; margin: 0 0 16px; }
+.leg-cards { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 10px; margin: 0 0 12px; }
 .leg-cards[hidden], .leg-add[hidden] { display: none; }
 .leg-card { position: relative; display: flex; }
 .leg-card input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -397,26 +429,28 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .leg-card-top { display: flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .leg-card input:checked + .leg-card-body .leg-card-top { color: var(--accent-ink); }
 .leg-card-route { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; color: var(--ink); line-height: 1.2; }
-.leg-card-gist { font-size: .86rem; }
-.leg-card-top, .leg-card-route, .leg-card-gist { grid-column: 1; }
+.leg-card-top, .leg-card-route { grid-column: 1; }
 /* Say outright what a card does: the other flight's card reads as a button, the one on screen points down to its plan */
-.leg-card-cta { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+.leg-card-cta { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .leg-card-cta > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .86rem; font-weight: 600; }
 .cta-off { padding: 7px 12px 7px 14px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent-ink); background: var(--surface); transition: background-color .15s, color .15s; }
 .leg-card:hover .cta-off, .leg-card input:focus-visible + .leg-card-body .cta-off { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); }
 .cta-on { color: var(--accent-ink); }
 .leg-card input:checked + .leg-card-body .cta-off, .leg-card input:not(:checked) + .leg-card-body .cta-on { display: none; }
 .leg-arrow { align-self: center; color: var(--muted); width: 1.3rem; height: 1.3rem; }
-@media (max-width: 639px) {
-  .leg-cards { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .leg-arrow { justify-self: center; transform: rotate(90deg); width: 1.1rem; height: 1.1rem; }
-  .leg-card-route { font-size: 1.15rem; }
+/* Narrower than two roomy cards: the label gets its own row under the route */
+@media (max-width: 899px) {
   .leg-card-body { grid-template-columns: minmax(0, 1fr); }
   .leg-card-cta { grid-column: 1; grid-row: auto; margin-top: 8px; }
   .leg-card-cta > .cta-off { display: flex; justify-content: center; padding: 9px 14px; }
 }
+@media (max-width: 639px) {
+  .leg-cards { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .leg-arrow { justify-self: center; transform: rotate(90deg); width: 1.1rem; height: 1.1rem; }
+  .leg-card-route { font-size: 1.15rem; }
+}
 /* One-way plan: point out that a plan for the trip home is one field away */
-.leg-add { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 16px; padding: 12px 16px; text-align: left; font: inherit; font-size: .92rem; color: var(--ink-2);
+.leg-add { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 12px 16px; text-align: left; font: inherit; font-size: .92rem; color: var(--ink-2);
   background: transparent; border: 1.5px dashed var(--line-2); border-radius: var(--radius); cursor: pointer; }
 .leg-add:hover { border-color: var(--accent); background: var(--accent-soft); }
 .leg-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

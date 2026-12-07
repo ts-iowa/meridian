@@ -306,26 +306,18 @@ function renderResults() {
   renderNow();
 }
 
-// One of the two flight cards on a round trip: which flight, when, where, and what its plan asks of you
+// One of the two flight cards on a round trip: which flight, when and where. Its plan card sits right below.
 function legCardHTML(plan, leg, n) {
   const isRet = leg.leg === 'return';
-  const s = plan.summary;
-  let gist;
-  if (!isRet && s.strategy === 'home') gist = 'Stay on home time';
-  else if (leg.P === 0) gist = isRet && s.strategy === 'home' ? 'Nothing to undo' : 'No shift needed';
-  else gist = `Body clock ${fHours(leg.P)} ${leg.P > 0 ? 'earlier' : 'later'}${leg.adjustedDate ? ` · adjusted by ${fDiso(leg.adjustedDate)}` : ''}`;
   return `<span class="leg-card-top">${icon(isRet ? 'home' : 'plane')}Flight ${n} · ${isRet ? 'Home' : 'Outbound'} · ${esc(fD(leg.origin.tz, leg.depUtc))}</span>
     <span class="leg-card-route">${esc(shortName(leg.origin))} → ${esc(shortName(leg.dest))}</span>
-    <span class="leg-card-gist">${esc(gist)}</span>
     <span class="leg-card-cta"><span class="cta-off">See this plan ${icon('arrow')}</span><span class="cta-on">${icon('check')}Showing below</span></span>`;
 }
 
-// Title, summary tiles, strategy and event card for the flight on screen (outbound or the trip home)
+// Title and event card for the flight on screen (its strategy line sits in the schedule's header)
 function renderSummary(leg) {
   const plan = state.plan;
-  const s = plan.summary;
   const isRet = leg.leg === 'return';
-  const raw = leg.oD - leg.oH;
   if (plan.ret) { // the flight cards below carry each leg's route and date
     $('#results-title').textContent = `${shortName(plan.out.origin)} ⇄ ${shortName(plan.out.dest)}`;
     $('#results-eyebrow').textContent = 'Your trip · 2 flights, 2 plans';
@@ -334,91 +326,53 @@ function renderSummary(leg) {
     $('#results-eyebrow').textContent = `Your plan · departs ${fD(leg.origin.tz, leg.depUtc)}`;
   }
 
-  let adjValue; let adjSub;
-  if (!isRet && s.strategy === 'home') { adjValue = 'Home time'; adjSub = 'No shift needed'; }
-  else if (leg.adjustedDate) {
-    adjValue = fDiso(leg.adjustedDate);
-    adjSub = leg.daysToAdjust === 0 ? 'By the time you land' : `${leg.daysToAdjust} day${leg.daysToAdjust === 1 ? '' : 's'} after landing${!isRet && s.strategy === 'partial' ? ' (halfway)' : ''}`;
-  } else if (!isRet && plan.ret) { adjValue = 'Not before you fly home'; adjSub = 'You\'ll be partly adjusted'; }
-  else { adjValue = 'After the plan ends'; adjSub = 'Keep the same routine'; }
-  const shiftVal = leg.P === 0 ? 'None' : `${fHours(leg.P)} ${leg.P > 0 ? 'earlier' : 'later'}`;
-  const flightMin = (leg.arrUtc - leg.depUtc) / MIN;
-  let clockSub;
-  if (!isRet && s.strategy === 'home') clockSub = 'Holding home time';
-  else if (isRet && leg.dir === 'none') clockSub = s.strategy === 'home' ? 'You kept home time' : 'Nothing to shift';
-  else if (!isRet && s.strategy === 'adjust' && !leg.choice.flipped && Math.abs(Math.abs(leg.P) - s.zones) >= 0.5) clockSub = 'A clock change before you fly covers the rest';
-  else clockSub = leg.dir === 'advance' ? 'About 1 h a day' : leg.dir === 'delay' ? 'About 1.5 h a day' : 'Nothing to shift';
-  $('#stats').innerHTML = [
-    ['Time difference', `${raw > 0 ? '+' : raw < 0 ? '−' : ''}${fHours(raw)}`, Math.abs(raw) < 0.01 ? 'Same time zone' : `${esc(shortName(leg.dest))} is ${raw > 0 ? 'ahead' : 'behind'}`],
-    ['Body clock', shiftVal, clockSub],
-    ['Adjusted by', adjValue, adjSub],
-    ['Flight', fDur(flightMin), `Lands ${fT(leg.dest.tz, leg.arrUtc)}, ${fD(leg.dest.tz, leg.arrUtc)}`],
-  ].map(([l, v, sub]) => `<div class="card stat"><div class="stat-label">${l}</div><div class="stat-value">${esc(v)}</div><div class="stat-sub">${sub}</div></div>`).join('');
-
-  $('#strategy-box').innerHTML = isRet ? returnCallout(plan, leg) : strategyCallout(plan);
   if (isRet) $('#event-box').innerHTML = ''; else renderEvent();
 }
 
-const rule = (ic, html) => `<li>${icon(ic)}<span>${html}</span></li>`;
-
-function returnCallout(plan, leg) {
-  const clock = (m) => fT('UTC', Date.UTC(2000, 0, 1) + m * MIN);
-  const bed = clock(plan.input.bed); const wake = clock(plan.input.wake);
-  const rules = [];
-  let title; let ic = 'home'; let flip = '';
-  if (leg.dir === 'none') {
-    title = plan.summary.strategy === 'home' ? 'You kept home time, so there\'s nothing to undo' : 'No real shift needed';
-    rules.push(rule('bed', `Back home, sleep <b>${bed}–${wake}</b> as usual`));
-  } else {
-    title = `Move your body clock ${fHours(leg.P)} ${leg.dir === 'advance' ? 'earlier' : 'later'}`;
-    rules.push(rule('sun', leg.dir === 'advance' ? '<b>Morning</b> light' : '<b>Evening</b> light'));
-    rules.push(rule('shades', leg.dir === 'advance' ? '<b>Dim</b> evenings' : '<b>Dim</b> mornings'));
-    rules.push(rule('bed', `Back home, sleep <b>${bed}–${wake}</b>`));
-    if (leg.choice.flipped) flip = `<p class="rule-flip">↺ Going the long way round: ${fHours(leg.choice.amount)} later is easier for your body than ${fHours(24 - leg.choice.amount)} earlier.</p>`;
-  }
-  return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><ul class="callout-rules">${rules.join('')}</ul>${flip}<p class="callout-note">For the trip home.</p></div></div>`;
-}
-
-function strategyCallout(plan) {
+// The flight's strategy in one line for the schedule's header, plus the few notes the schedule
+// can't show by itself: why it goes the long way round, caveats, and why this goal was picked.
+// Notes marked `flip` explain a surprising direction and get the accent style.
+function scheduleIntro(plan, leg) {
   const s = plan.summary;
-  const out = plan.out;
-  const c = s.choice;
-  const tripN = s.tripDays != null ? Math.max(1, Math.round(s.tripDays)) : null;
-  const [bed, wake] = targetSleep(plan);
-  const to = esc(shortName(s.dest));
-  // The plan in a few short rules, so it can be taken in at a glance
-  let title; let ic = 'sun'; let flip = '';
-  const rules = [];
-  if (s.strategy === 'home') {
-    ic = 'home';
-    title = 'Stay on home time';
-    rules.push(rule('bed', `Sleep <b>${bed}–${wake}</b> ${to} time`));
-    rules.push(rule('star', 'Plan important things for your home-time daytime'));
-  } else if (out.dir === 'none') {
-    ic = 'check';
-    title = 'No real shift needed';
-    rules.push(rule('sun', 'Sleep on local time and get some morning daylight'));
-  } else {
-    const dirWord = out.dir === 'advance' ? 'earlier' : 'later';
-    title = s.strategy === 'partial' ? `Meet halfway: shift ${fHours(out.P)} ${dirWord}` : `Move your body clock ${fHours(out.P)} ${dirWord}`;
-    if (out.prep) rules.push(rule('cal', `Start <b>${out.prep} day${out.prep === 1 ? '' : 's'}</b> before you fly`));
-    rules.push(rule('sun', out.dir === 'advance' ? '<b>Morning</b> light' : '<b>Evening</b> light'));
-    rules.push(rule('shades', out.dir === 'advance' ? '<b>Dim</b> evenings' : '<b>Dim</b> mornings'));
-    rules.push(rule('bed', `After landing, sleep <b>${bed}–${wake}</b>`));
-    if (s.strategy === 'partial') flip = '<p class="callout-note">An in-between option you chose. It isn\'t part of CDC or AASM guidance.</p>';
-    if (c.flipped && s.diff >= 12) flip = '<p class="rule-flip">↺ Halfway round the world: going later is easier than going earlier.</p>';
-    else if (c.flipped) flip = `<p class="rule-flip">↺ Going the long way round: ${fHours(c.amount)} later is easier for your body than ${fHours(c.remaining)} earlier.${out.prep < 3 ? ' More prep days would let you shift earlier instead.' : ''}</p>`;
-    else if (out.dir === 'advance' && s.diff >= 8) flip = '<p class="rule-flip">For the first few days, skip early-morning light. Your light times start later and move earlier each day.</p>';
+  const isRet = leg.leg === 'return';
+  const dirWord = leg.dir === 'advance' ? 'earlier' : 'later';
+  const pace = leg.dir === 'advance' ? 'about 1 h a day' : 'about 1.5 h a day';
+  const notes = [];
+  const flip = (text) => notes.push({ text, flip: true });
+  const note = (text) => notes.push({ text, flip: false });
+  let lead;
+  if (isRet) {
+    if (leg.dir === 'none') lead = s.strategy === 'home' ? 'You kept home time, so there\'s nothing to undo.' : 'No real shift needed.';
+    else {
+      lead = `Move your body clock ${fHours(leg.P)} ${dirWord}, ${pace}.`;
+      if (leg.choice.flipped) flip(`↺ Going the long way round: ${fHours(leg.choice.amount)} later is easier for your body than ${fHours(24 - leg.choice.amount)} earlier.`);
+    }
+    return { lead, notes };
   }
-  if (Math.abs(s.oD - s.oH) < 2 && out.dir !== 'none') flip += '<p class="callout-note">Little or no jet lag expected for this trip. The plan is optional.</p>';
-  let note = '';
+  const c = s.choice;
+  if (s.strategy === 'home') lead = 'Stay on home time.';
+  else if (leg.dir === 'none') lead = 'No real shift needed.';
+  else {
+    const what = s.strategy === 'partial' ? `Meet halfway: shift ${fHours(leg.P)} ${dirWord}` : `Move your body clock ${fHours(leg.P)} ${dirWord}`;
+    const clockChange = s.strategy === 'adjust' && !leg.choice.flipped && Math.abs(Math.abs(leg.P) - s.zones) >= 0.5;
+    lead = clockChange ? `${what}. A clock change before you fly covers the rest.` : `${what}, ${pace}.`;
+    if (s.strategy === 'partial') note('An in-between option you chose. It isn\'t part of CDC or AASM guidance.');
+    if (c.flipped && s.diff >= 12) flip('↺ Halfway round the world: going later is easier than going earlier.');
+    else if (c.flipped) flip(`↺ Going the long way round: ${fHours(c.amount)} later is easier for your body than ${fHours(c.remaining)} earlier.${leg.prep < 3 ? ' More prep days would let you shift earlier instead.' : ''}`);
+    else if (leg.dir === 'advance' && s.diff >= 8) flip('For the first few days, skip early-morning light. Your light times start later and move earlier each day.');
+  }
+  if (Math.abs(s.oD - s.oH) < 2 && leg.dir !== 'none') note('Little or no jet lag expected for this trip. The plan is optional.');
+  const tripN = s.tripDays != null ? Math.max(1, Math.round(s.tripDays)) : null;
   if (s.reason === 'chosen' && s.autoStrategy !== s.strategy) {
-    note = `You chose this goal. For this trip the planner would suggest ${{ adjust: 'fully adjusting', home: 'staying on home time', partial: 'meeting halfway' }[s.autoStrategy]}.`;
-  } else if (s.reason === 'event') note = 'Chosen to make you sharpest for your event.';
-  else if (s.reason === 'short' && s.strategy === 'home' && s.tripDays > 2) note = `Based on your ${tripN}-day stay: your body clock couldn't catch up before you fly home.`;
-  else if (s.reason !== 'chosen' && tripN != null) note = `Based on your ${tripN}-day stay.`;
-  else if (s.reason !== 'chosen' && s.zones >= 3) note = 'Tip: add a return date. For trips of 2 days or less, staying on home time is better.';
-  return `<div class="card callout"><span class="ic-wrap">${icon(ic)}</span><div><h3>${esc(title)}</h3><ul class="callout-rules">${rules.join('')}</ul>${flip}${note ? `<p class="callout-note">${note}</p>` : ''}</div></div>`;
+    note(`You chose this goal. For this trip the planner would suggest ${{ adjust: 'fully adjusting', home: 'staying on home time', partial: 'meeting halfway' }[s.autoStrategy]}.`);
+  } else if (s.reason === 'event') {
+    note('Chosen to make you sharpest for your event. See below the schedule.');
+  } else if (s.reason === 'short' && s.strategy === 'home' && s.tripDays > 2) {
+    note(`Based on your ${tripN}-day stay: your body clock couldn't catch up before you fly home.`);
+  } else if (s.strategy === 'home' && tripN != null) {
+    note(`Based on your ${tripN}-day stay.`); // otherwise "Stay on home time" comes with no reason
+  }
+  return { lead, notes };
 }
 
 function habitsHTML(plan) {
@@ -533,7 +487,11 @@ function renderSchedule(leg) {
   $('#schedule-legend').hidden = view !== 'timeline';
   $('#schedule').className = view === 'timeline' ? 'timeline' : '';
   $('#schedule').innerHTML = view === 'timeline' ? timelineHTML(leg) : tableHTML(leg);
-  $('#schedule-sub').textContent = `${shortName(leg.origin)} time until you fly, ${shortName(leg.dest)} time after you land.`;
+  const intro = scheduleIntro(state.plan, leg);
+  $('#schedule-sub').innerHTML = `<strong>${esc(intro.lead)}</strong> ${esc(shortName(leg.origin))} time until you fly, ${esc(shortName(leg.dest))} time after you land.`;
+  const notes = $('#schedule-notes');
+  notes.innerHTML = intro.notes.map((n) => `<p class="sched-note${n.flip ? ' flip' : ''}">${esc(n.text)}</p>`).join('');
+  notes.hidden = !intro.notes.length;
 }
 
 // What each calendar-day row lists (used by both the table and the timeline, so they always agree):
@@ -1185,6 +1143,17 @@ function init() {
   els.form.addEventListener('submit', (e) => { e.preventDefault(); build(); });
   $('#example-btn')?.addEventListener('click', fillExample);
   $('#share-btn')?.addEventListener('click', share);
+  // "Save or share": print, calendar and link in one small menu
+  const saveBtn = $('#save-toggle'); const saveList = $('#save-list');
+  const setSave = (open, refocus) => {
+    saveList.hidden = !open; saveBtn.setAttribute('aria-expanded', String(open));
+    if (open) saveList.querySelector('button').focus(); else if (refocus) saveBtn.focus();
+  };
+  saveBtn?.addEventListener('click', () => setSave(saveList.hidden));
+  saveList?.addEventListener('click', (e) => { if (e.target.closest('button')) setSave(false); });
+  document.addEventListener('click', (e) => { if (saveList && !saveList.hidden && !e.target.closest('#save-menu')) setSave(false); });
+  $('#save-menu')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !saveList.hidden) setSave(false, true); });
+  $('#save-menu')?.addEventListener('focusout', (e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setSave(false); });
   $('#ics-btn')?.addEventListener('click', downloadIcs);
   ['#print-btn', '#print-btn-2'].forEach((id) => $(id)?.addEventListener('click', () => { fillPrintSheet(); window.print(); }));
   $('#reset-btn')?.addEventListener('click', () => {
