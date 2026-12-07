@@ -296,9 +296,28 @@ function renderResults() {
   const plan = state.plan;
   $('#habits').innerHTML = habitsHTML(plan);
   $('#leg-tabs').hidden = !plan.ret;
+  $('#leg-add').hidden = !!plan.ret;
+  if (plan.ret) {
+    $('#leg-card-out').innerHTML = legCardHTML(plan, plan.out, 1);
+    $('#leg-card-ret').innerHTML = legCardHTML(plan, plan.ret, 2);
+  }
   setRadio('leg', state.leg);
   renderLeg();
   renderNow();
+}
+
+// One of the two flight cards on a round trip: which flight, when, where, and what its plan asks of you
+function legCardHTML(plan, leg, n) {
+  const isRet = leg.leg === 'return';
+  const s = plan.summary;
+  let gist;
+  if (!isRet && s.strategy === 'home') gist = 'Stay on home time';
+  else if (leg.P === 0) gist = isRet && s.strategy === 'home' ? 'Nothing to undo' : 'No shift needed';
+  else gist = `Body clock ${fHours(leg.P)} ${leg.P > 0 ? 'earlier' : 'later'}${leg.adjustedDate ? ` · adjusted by ${fDiso(leg.adjustedDate)}` : ''}`;
+  return `<span class="leg-card-top">${icon(isRet ? 'home' : 'plane')}Flight ${n} · ${isRet ? 'Home' : 'Outbound'} · ${esc(fD(leg.origin.tz, leg.depUtc))}</span>
+    <span class="leg-card-route">${esc(shortName(leg.origin))} → ${esc(shortName(leg.dest))}</span>
+    <span class="leg-card-gist">${esc(gist)}</span>
+    <span class="leg-card-cta"><span class="cta-off">See this plan ${icon('arrow')}</span><span class="cta-on">${icon('check')}Showing below</span></span>`;
 }
 
 // Title, summary tiles, strategy and event card for the flight on screen (outbound or the trip home)
@@ -307,8 +326,13 @@ function renderSummary(leg) {
   const s = plan.summary;
   const isRet = leg.leg === 'return';
   const raw = leg.oD - leg.oH;
-  $('#results-title').textContent = `${shortName(leg.origin)} → ${shortName(leg.dest)}`;
-  $('#results-eyebrow').textContent = `${isRet ? 'Flight home' : 'Your plan'} · departs ${fD(leg.origin.tz, leg.depUtc)}`;
+  if (plan.ret) { // the flight cards below carry each leg's route and date
+    $('#results-title').textContent = `${shortName(plan.out.origin)} ⇄ ${shortName(plan.out.dest)}`;
+    $('#results-eyebrow').textContent = 'Your trip · 2 flights, 2 plans';
+  } else {
+    $('#results-title').textContent = `${shortName(leg.origin)} → ${shortName(leg.dest)}`;
+    $('#results-eyebrow').textContent = `Your plan · departs ${fD(leg.origin.tz, leg.depUtc)}`;
+  }
 
   let adjValue; let adjSub;
   if (!isRet && s.strategy === 'home') { adjValue = 'Home time'; adjSub = 'No shift needed'; }
@@ -1172,6 +1196,11 @@ function init() {
     document.body.classList.add('editing');
     $('#planner').scrollIntoView({ behavior: 'smooth', block: 'start' });
     setTimeout(() => els.depDate.focus({ preventScroll: true }), 400);
+  });
+  $('#leg-add')?.addEventListener('click', () => {
+    document.body.classList.add('editing');
+    $('#planner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => els.retDate.focus({ preventScroll: true }), 400);
   });
   $('#cancel-edit-btn')?.addEventListener('click', () => {
     showError('');

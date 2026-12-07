@@ -290,10 +290,16 @@
           </div>
         </div>
 
-        <div class="seg leg-switch" id="leg-tabs" role="radiogroup" aria-label="Which flight to show" hidden>
-          <label><input type="radio" name="leg" value="out" checked><span>Outbound</span></label>
-          <label><input type="radio" name="leg" value="return"><span>Return home</span></label>
+        <div class="leg-cards" id="leg-tabs" role="radiogroup" aria-label="Which flight's plan to show" hidden>
+          <label class="leg-card"><input type="radio" name="leg" value="out" checked><span class="leg-card-body" id="leg-card-out"></span></label>
+          <svg class="ic leg-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <label class="leg-card"><input type="radio" name="leg" value="return"><span class="leg-card-body" id="leg-card-ret"></span></label>
         </div>
+        <button type="button" class="leg-add" id="leg-add" hidden>
+          <svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>
+          <span><strong>Flying back?</strong> Add your return date and get a plan for the trip home too.</span>
+          <svg class="ic leg-add-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
 
         <div class="stats" id="stats"></div>
         <div id="strategy-box"></div>
