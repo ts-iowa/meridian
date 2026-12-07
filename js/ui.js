@@ -1,65 +1,21 @@
-import { searchPlaces, placeById, guessHome, cityById } from './cities.js';
+import { placeById, guessHome, cityById } from './cities.js';
 import {
-  HOUR, MIN, offsetHours, zonedToUtc, localDateISO, localMinutes, addDaysISO,
+  MIN, HOUR, offsetHours, zonedToUtc, localDateISO, localMinutes, addDaysISO,
   daysBetweenISO, parseHM, formatOffset,
 } from './tz.js';
 import { buildPlan, chooseShift, norm12, resolveTimes, MELATONIN_DOSE } from './engine.js';
 import { buildIcs } from './ics.js';
+import {
+  $, $$, esc, icon, store, prefs, fTime, fD, fDiso, fRange, fBodyClock, fDur, fHours,
+  placeLabel, shortName, fmtHM, hash, toast, setupTooltip, setupHeaderTools, setupCombo as comboBox,
+  registerServiceWorker, downloadText,
+} from './common.js';
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-
-const store = {
-  get(k, fallback = null) { try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
-  remove(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
-};
-
-// ---------------------------------------------------------------------------
-// Formatting
-
-const prefs = { clock24: store.get('meridian-clock24', null) };
-if (prefs.clock24 == null) {
-  try { prefs.clock24 = !/h1[12]/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || ''); } catch { prefs.clock24 = true; }
-}
-const fmtCache = new Map();
-function fmt(tz, opts) {
-  const key = tz + JSON.stringify(opts) + prefs.clock24;
-  let f = fmtCache.get(key);
-  if (!f) {
-    f = new Intl.DateTimeFormat(prefs.clock24 ? 'en-GB' : 'en-US', { timeZone: tz, ...opts, ...(opts.hour ? { hourCycle: prefs.clock24 ? 'h23' : 'h12' } : {}) });
-    fmtCache.set(key, f);
-  }
-  return f;
-}
-const fTime = (tz, t) => fmt(tz, { hour: prefs.clock24 ? '2-digit' : 'numeric', minute: '2-digit' }).format(new Date(t)).replace(/\s?([AP]M)/, (m, p) => ' ' + p.toLowerCase());
 const fT = fTime;
-const fD = (tz, t) => fmt(tz, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(t));
-const fDiso = (iso) => fD('UTC', Date.parse(iso + 'T12:00:00Z'));
 // A time listed under a day but falling on the calendar day before it (a daytime sleeper wakes the
 // evening before) gets that weekday, so the row doesn't read backwards. Later times read as "that night".
 const prevDayTag = (r, x) => (localDateISO(r.tz, x) < r.date ? fD(r.tz, x).split(',')[0] : '');
 const notes = (...xs) => xs.filter(Boolean).join(' · ');
-const fRange = (tz, a, b) => `${fT(tz, a)}–${fT(tz, b)}`;
-function fBodyClock(hour) {
-  const h = ((Math.round(hour * 4) / 4) % 24 + 24) % 24;
-  const t = Date.UTC(2000, 0, 1) + h * HOUR;
-  return fT('UTC', t);
-}
-function fDur(min) {
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
-  return `${h} h${m ? ` ${m} m` : ''}`;
-}
-function fHours(h) {
-  const a = Math.abs(h);
-  const s = Number.isInteger(a) ? String(a) : a.toFixed(a * 4 % 2 === 0 ? 1 : 2).replace(/0$/, '');
-  return `${s} h`;
-}
-const placeLabel = (p) => (p ? (p.id.startsWith('tz:') ? `${p.name} (${p.tz})` : `${p.name}, ${p.country}`) : '');
-const shortName = (p) => p.name.replace(/\s*\(.*\)$/, '');
 
 // ---------------------------------------------------------------------------
 // Form state
@@ -206,52 +162,12 @@ function showError(msg) {
 // City combobox
 
 function setupCombo(which) {
-  const input = which === 'from' ? els.fromInput : els.toInput;
-  const list = $(`#${which}-list`);
-  let items = [];
-  let active = -1;
-
-  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; input.removeAttribute('aria-activedescendant'); };
-  const render = () => {
-    if (!items.length) {
-      list.innerHTML = '<li class="c-empty" role="option" aria-disabled="true">No match. Try a nearby major city or an airport code.</li>';
-    } else {
-      list.innerHTML = items.map((p, i) => {
-        const off = offsetHours(p.tz, Date.now());
-        const meta = p.id.startsWith('tz:') ? `UTC${formatOffset(off)}` : `${esc(p.country)} · UTC${formatOffset(off)}`;
-        const codes = p.codes.length ? ` <small class="muted">${esc(p.codes.slice(0, 2).join(' '))}</small>` : '';
-        return `<li id="${which}-opt-${i}" role="option" aria-selected="${i === active}" data-i="${i}"><span class="c-name">${esc(p.name)}${codes}</span><span class="c-meta">${meta}</span></li>`;
-      }).join('');
-    }
-    list.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    if (active >= 0) input.setAttribute('aria-activedescendant', `${which}-opt-${active}`);
-  };
-  const choose = (i) => { if (items[i]) { setPlace(which, items[i]); close(); } };
-
-  input.addEventListener('input', () => {
-    state[which] = null;
-    updatePreview();
-    const q = input.value.trim();
-    if (!q) { close(); return; }
-    items = searchPlaces(q, 8);
-    active = items.length ? 0 : -1;
-    render();
+  comboBox({
+    input: which === 'from' ? els.fromInput : els.toInput, list: $(`#${which}-list`), idPrefix: which,
+    getSelected: () => state[which],
+    onPick: (p) => setPlace(which, p),
+    onType: () => { state[which] = null; updatePreview(); },
   });
-  input.addEventListener('focus', () => { if (!state[which] && input.value.trim()) input.dispatchEvent(new Event('input')); else if (state[which]) input.select(); });
-  input.addEventListener('keydown', (e) => {
-    if (list.hidden) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(items.length - 1, active + 1); render(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); render(); }
-    else if (e.key === 'Enter') { if (active >= 0) { e.preventDefault(); choose(active); } }
-    else if (e.key === 'Escape') { close(); }
-  });
-  input.addEventListener('blur', () => setTimeout(() => {
-    if (!state[which] && items.length === 1) choose(0);
-    close();
-  }, 150));
-  list.addEventListener('mousedown', (e) => e.preventDefault());
-  list.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) choose(Number(li.dataset.i)); });
 }
 
 // ---------------------------------------------------------------------------
@@ -1125,20 +1041,6 @@ function pruneDone(key) {
   if (kept.length !== keys.length) store.set('meridian-done', Object.fromEntries(kept.map((k) => [k, done[k]])));
 }
 
-function hash(s) {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
-
-function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, 2600);
-}
-
 async function share() {
   const url = location.href.split('#')[0];
   const s = state.plan?.summary;
@@ -1153,13 +1055,7 @@ async function share() {
 function downloadIcs() {
   const plan = state.plan;
   const text = buildIcs(plan, { fT, shortName });
-  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `jet-lag-${shortName(plan.summary.home)}-${shortName(plan.summary.dest)}.ics`.replace(/\s+/g, '-').toLowerCase();
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  downloadText(text, `jet-lag-${shortName(plan.summary.home)}-${shortName(plan.summary.dest)}.ics`.replace(/\s+/g, '-').toLowerCase(), 'text/calendar;charset=utf-8');
   toast('Calendar file downloaded. Open it to add reminders.');
 }
 
@@ -1181,7 +1077,6 @@ function fillExample() {
   });
   build();
 }
-const fmtHM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 // Clear the current plan and the remembered trip, and go back to an empty form
 function resetPlan() {
@@ -1214,38 +1109,7 @@ function defaults() {
 }
 
 // ---------------------------------------------------------------------------
-// Tooltip
-
-function setupTooltip() {
-  const tip = $('#tooltip');
-  const show = (el, x, y) => {
-    tip.textContent = el.dataset.tip; // plain text; line breaks come from "\n" (white-space: pre-line)
-    tip.hidden = false;
-    const r = tip.getBoundingClientRect();
-    let left = x + 12; let top = y + 14;
-    if (left + r.width > innerWidth - 8) left = x - r.width - 12;
-    if (top + r.height > innerHeight - 8) top = y - r.height - 12;
-    tip.style.left = `${Math.max(8, left)}px`;
-    tip.style.top = `${Math.max(8, top)}px`;
-  };
-  document.addEventListener('pointermove', (e) => {
-    const el = e.target.closest?.('[data-tip]');
-    if (el) show(el, e.clientX, e.clientY); else tip.hidden = true;
-  });
-  document.addEventListener('focusin', (e) => {
-    const el = e.target.closest?.('[data-tip]');
-    if (el) { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); }
-  });
-  document.addEventListener('focusout', () => { tip.hidden = true; });
-  document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
-}
-
-// ---------------------------------------------------------------------------
 // Init
-
-function applyThemeLabel() {
-  $('#clock-label').textContent = prefs.clock24 ? '24h' : '12h';
-}
 
 // Open the trip from a share link, else the trip saved on this device. A link or saved value that
 // can't be read (cut short, or a time zone this browser doesn't know) falls back to an empty form.
@@ -1280,7 +1144,7 @@ function init() {
   setupCombo('from');
   setupCombo('to');
   setupTooltip();
-  applyThemeLabel();
+  setupHeaderTools({ onClock: () => { updatePreview(); if (state.plan) renderResults(); } });
 
   $('#swap-btn')?.addEventListener('click', () => {
     const a = state.from; const b = state.to;
@@ -1363,22 +1227,6 @@ function init() {
     store.set('meridian-done', done);
     cb.closest('.act').classList.toggle('done', cb.checked);
   });
-  $('#theme-toggle')?.addEventListener('click', () => {
-    const root = document.documentElement;
-    const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const next = cur === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
-    $$('meta[name="theme-color"]').forEach((m) => { m.content = next === 'dark' ? '#0e1424' : '#f6f4ef'; });
-    try { localStorage.setItem('meridian-theme', next); } catch { /* ignore */ }
-  });
-  $('#clock-toggle')?.addEventListener('click', () => {
-    prefs.clock24 = !prefs.clock24;
-    store.set('meridian-clock24', prefs.clock24);
-    fmtCache.clear();
-    applyThemeLabel();
-    updatePreview();
-    if (state.plan) renderResults();
-  });
 
   const startHash = location.hash; // e.g. a link straight to #faq
   restoreTrip();
@@ -1394,9 +1242,7 @@ function init() {
     init.rt = setTimeout(() => { if (state.plan && Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; renderProgress(currentLeg()); } }, 200);
   });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  registerServiceWorker('./');
 }
 
 init();

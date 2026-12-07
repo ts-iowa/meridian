@@ -11,6 +11,10 @@
   "background_color": "#f6f4ef",
   "theme_color": "#f6f4ef",
   "categories": ["travel", "health", "lifestyle"],
+  "shortcuts": [
+    { "name": "Jet lag planner", "short_name": "Jet lag", "url": "./", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Shift work planner", "short_name": "Shift work", "url": "shift/", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

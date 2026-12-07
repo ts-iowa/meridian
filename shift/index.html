@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meridian · Shift Work Sleep Planner (Beta)</title>
+  <meta name="description" content="A free shift work sleep planner: when to sleep, nap, seek or avoid light and stop caffeine around rotating rosters, night shifts, early starts and on-call duty.">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1424" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ts-iowa.github.io/meridian/shift/">
+  <meta property="og:site_name" content="Meridian">
+  <meta property="og:title" content="Meridian · Shift Work Sleep Planner (Beta)">
+  <meta property="og:description" content="Sleep, nap, light and caffeine timing built around your roster.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ts-iowa.github.io/meridian/shift/">
+  <meta property="og:image" content="https://ts-iowa.github.io/meridian/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Meridian: sleep and light timing planners.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/styles.css">
+  <script>
+    // apply saved theme before paint, and match the browser bar to it
+    try {
+      const t = localStorage.getItem('meridian-theme');
+      if (t) {
+        document.documentElement.dataset.theme = t;
+        document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = t === 'dark' ? '#0e1424' : '#f6f4ef'; });
+      }
+    } catch (e) {}
+  </script>
+  <script type="module" src="../js/shift-ui.js"></script>
+</head>
+<body class="shift-page">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+      <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></symbol>
+      <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 3 6M19 4l2 2"/></symbol>
+      <symbol id="i-shades" viewBox="0 0 24 24"><path d="M2 10h20M4 10l1.5 6a2 2 0 0 0 2 1.5h1A2 2 0 0 0 10.4 16l.6-3h2l.6 3a2 2 0 0 0 1.9 1.5h1a2 2 0 0 0 2-1.5L20 10"/></symbol>
+      <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.2 8 5.6 8"/></symbol>
+      <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></symbol>
+      <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2.5-6.5L14 17v4M7 12l3-5 4 1 2 4 3 1M11.5 14.5 10 8"/></symbol>
+      <symbol id="i-meal" viewBox="0 0 24 24"><path d="M5 3v8a2 2 0 0 0 2 2v8M9 3v8a2 2 0 0 1-2 2M7 3v6M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></symbol>
+      <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+      <symbol id="i-nap" viewBox="0 0 24 24"><path d="M4 18h16M6 18v-4h12v4M14 4h4l-4 5h4M9 8h3l-3 3.5h3"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6-4.5-4.1 6-.7z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3M7 14h10v7H7z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></symbol>
+      <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16H3v-4l2-5h14l2 5v4h-2M5 16h14M5 12h14"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#planner">Skip to the planner</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="Meridian home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" class="bm-ring"/><path d="M4 18a12 12 0 0 1 24 0" class="bm-arc"/><circle cx="23.5" cy="10.5" r="3" class="bm-sun"/></svg>
+        <span class="brand-name">Meridian</span>
+        <span class="brand-tag">shift work planner</span>
+      </a>
+      <nav class="app-tabs" aria-label="Planners">
+        <a href="../">Jet lag</a>
+        <a href="./" aria-current="page">Shift work <span class="beta-tag">Beta</span></a>
+      </nav>
+      <nav class="site-nav" aria-label="Sections">
+        <a href="#planner">Planner</a>
+        <a href="#science">How it works</a>
+        <a href="#protocol">Night shifts</a>
+        <a href="#references">Sources</a>
+      </nav>
+      <div class="header-tools">
+        <button class="icon-btn" id="clock-toggle" type="button" aria-label="Switch between 12- and 24-hour time" title="12h / 24h"><span id="clock-label">24h</span></button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Light / dark"><svg class="ic"><use href="#i-contrast"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Science-based · No sign-up</p>
+        <h1>Sleep around your shifts.</h1>
+        <p class="lead">Enter your roster. Get sleep, nap and light times for every shift, from early starts to nights.</p>
+        <p class="beta-note"><span class="beta-tag">Beta</span> <span>Still being tested. Use it as a guide, and <a href="https://github.com/ts-iowa/meridian/issues">tell us</a> if anything looks off.</span></p>
+      </div>
+      <figure class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 400 220" class="hero-svg">
+          <defs>
+            <linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" class="sky-c"/><stop offset=".5" class="sky-b"/><stop offset="1" class="sky-a"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="400" height="220" rx="18" fill="url(#sky)"/>
+          <g class="hero-grid">
+            <line x1="50" y1="18" x2="50" y2="202"/><line x1="100" y1="18" x2="100" y2="202"/><line x1="150" y1="18" x2="150" y2="202"/>
+            <line x1="200" y1="18" x2="200" y2="202"/><line x1="250" y1="18" x2="250" y2="202"/><line x1="300" y1="18" x2="300" y2="202"/><line x1="350" y1="18" x2="350" y2="202"/>
+          </g>
+          <g class="hero-roster">
+            <rect x="34" y="62" width="62" height="22" rx="6" class="hr-day"/><rect x="104" y="62" width="62" height="22" rx="6" class="hr-day"/>
+            <rect x="174" y="62" width="62" height="22" rx="6" class="hr-night"/><rect x="244" y="62" width="62" height="22" rx="6" class="hr-night"/>
+            <rect x="314" y="62" width="52" height="22" rx="6" class="hr-off"/>
+            <rect x="44" y="120" width="42" height="14" rx="5" class="hr-sleep"/><rect x="114" y="120" width="42" height="14" rx="5" class="hr-sleep"/>
+            <rect x="184" y="146" width="48" height="14" rx="5" class="hr-sleep"/><rect x="254" y="146" width="48" height="14" rx="5" class="hr-sleep"/>
+            <rect x="320" y="120" width="40" height="14" rx="5" class="hr-sleep"/>
+          </g>
+          <circle cx="70" cy="34" r="12" class="hero-sun"/>
+          <path d="M226 26a14 14 0 1 0 11 20 11 11 0 1 1-11-20z" class="hero-moon"/>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <main>
+    <section id="planner" class="wrap planner" aria-labelledby="planner-title">
+      <form id="shift-form" class="card form-card" novalidate>
+        <h2 id="planner-title" class="card-title">Plan around your shifts</h2>
+
+        <fieldset class="group">
+          <legend>Your roster</legend>
+          <div class="field">
+            <label for="preset">Shift pattern</label>
+            <select id="preset"></select>
+          </div>
+          <div class="pattern" id="pattern-editor">
+            <div class="pattern-head">
+              <span class="pattern-label" id="pattern-label">Repeating pattern</span>
+              <small class="muted" id="pattern-desc"></small>
+            </div>
+            <div class="brush" role="radiogroup" aria-label="Shift to place" data-brush="form"></div>
+            <ol class="pattern-days" id="pattern-days" aria-labelledby="pattern-label"></ol>
+            <div class="pattern-tools">
+              <button type="button" class="btn btn-soft btn-sm" id="pat-add" aria-label="Add a day to the pattern"><svg class="ic"><use href="#i-plus"/></svg> Day</button>
+              <button type="button" class="btn btn-soft btn-sm" id="pat-remove" aria-label="Remove the last day of the pattern"><svg class="ic"><use href="#i-minus"/></svg> Day</button>
+              <span class="field-note">Pick a shift, then tap days.</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="anchor">Pattern starts on</label>
+              <input id="anchor" type="date" required>
+            </div>
+            <div class="field">
+              <label for="start">Plan from</label>
+              <input id="start" type="date" required>
+            </div>
+          </div>
+          <div class="seg seg-4" role="radiogroup" aria-label="How many weeks to plan">
+            <label><input type="radio" name="weeks" value="2"><span>2 weeks</span></label>
+            <label><input type="radio" name="weeks" value="4" checked><span>4 weeks</span></label>
+            <label><input type="radio" name="weeks" value="6"><span>6 weeks</span></label>
+            <label><input type="radio" name="weeks" value="8"><span>8 weeks</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Shift times</legend>
+          <div class="shift-times" id="shift-times">
+            <div class="shift-time" data-code="E"><span class="code-chip c-E" aria-hidden="true">E</span><label for="t-E-s">Early</label><input id="t-E-s" type="time" aria-label="Early shift starts"><span class="st-to">to</span><input id="t-E-e" type="time" aria-label="Early shift ends"></div>
+            <div class="shift-time" data-code="D"><span class="code-chip c-D" aria-hidden="true">D</span><label for="t-D-s">Day</label><input id="t-D-s" type="time" aria-label="Day shift starts"><span class="st-to">to</span><input id="t-D-e" type="time" aria-label="Day shift ends"></div>
+            <div class="shift-time" data-code="L"><span class="code-chip c-L" aria-hidden="true">L</span><label for="t-L-s">Late</label><input id="t-L-s" type="time" aria-label="Late shift starts"><span class="st-to">to</span><input id="t-L-e" type="time" aria-label="Late shift ends"></div>
+            <div class="shift-time" data-code="N"><span class="code-chip c-N" aria-hidden="true">N</span><label for="t-N-s">Night</label><input id="t-N-s" type="time" aria-label="Night shift starts"><span class="st-to">to</span><input id="t-N-e" type="time" aria-label="Night shift ends"></div>
+            <div class="shift-time" data-code="C"><span class="code-chip c-C" aria-hidden="true">C</span><label for="t-C-s">On call</label><input id="t-C-s" type="time" aria-label="On call starts"><span class="st-to">to</span><input id="t-C-e" type="time" aria-label="On call ends"></div>
+          </div>
+          <p class="field-note">An end before the start means the next morning.<span id="oncall-note"> On call means at home, ready to go in.</span></p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Your sleep <span class="legend-hint">on a normal day off</span></legend>
+          <div class="grid-2">
+            <div class="field">
+              <label for="bed">Usual bedtime</label>
+              <input id="bed" type="time" value="23:00" required>
+            </div>
+            <div class="field">
+              <label for="need">Sleep you need</label>
+              <select id="need">
+                <option value="360">6 hours</option><option value="390">6½ hours</option><option value="420">7 hours</option>
+                <option value="450">7½ hours</option><option value="480" selected>8 hours</option><option value="510">8½ hours</option>
+                <option value="540">9 hours</option><option value="570">9½ hours</option><option value="600">10 hours</option>
+              </select>
+            </div>
+          </div>
+          <p class="field-note">Most adults need 7 hours or more<a class="ref" href="#ref-2">[2]</a>.</p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Getting to work</legend>
+          <div class="field combo" data-combo="place">
+            <label for="place-input">Where you work <span class="hint">for local time and daylight</span></label>
+            <input id="place-input" type="text" autocomplete="off" spellcheck="false" placeholder="Nearest city" role="combobox" aria-expanded="false" aria-controls="place-list" aria-autocomplete="list">
+            <ul id="place-list" class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="commute">Commute, each way <span class="hint">minutes</span></label>
+              <input id="commute" type="number" min="0" max="240" step="5" inputmode="numeric" value="30">
+            </div>
+            <div class="field">
+              <span class="field-label" id="travel-label">How you get there</span>
+              <div class="seg" role="radiogroup" aria-labelledby="travel-label">
+                <label><input type="radio" name="travel" value="d" checked><span>Drive</span></label>
+                <label><input type="radio" name="travel" value="o"><span>Other</span></label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <details class="more-opts" id="more-opts">
+          <summary class="more-opts-head"><span>More options</span><small id="more-opts-sum">Nights: planner decides · caffeine tips</small><span class="chev" aria-hidden="true"></span></summary>
+          <fieldset class="group">
+            <legend>Nights</legend>
+            <div class="goal-grid" role="radiogroup">
+              <label class="goal"><input type="radio" name="goal" value="auto" checked><span><strong>Let the planner decide</strong><small>Best for most people</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="compromise"><span><strong>Shift part way</strong><small>For 4+ nights in a row</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="day"><span><strong>Stay on day time</strong><small>For 1–3 nights</small></span></label>
+              <label class="goal"><input type="radio" name="goal" value="adapt"><span><strong>Stay on nights</strong><small>For permanent nights</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="group">
+            <legend>Include</legend>
+            <label class="switch"><input type="checkbox" id="opt-nap"><span class="track" aria-hidden="true"></span><span>Nap on my break on nights <small>(if allowed)</small></span></label>
+            <label class="switch"><input type="checkbox" id="opt-caf" checked><span class="track" aria-hidden="true"></span><span>Caffeine tips</span></label>
+            <label class="switch"><input type="checkbox" id="opt-mel"><span class="track" aria-hidden="true"></span><span>Melatonin before day sleep <small>(ask your doctor)</small></span></label>
+          </fieldset>
+        </details>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="build-btn">Build my plan <svg class="ic"><use href="#i-arrow"/></svg></button>
+          <button type="button" class="btn btn-ghost" id="example-btn">Try an example</button>
+          <button type="button" class="btn btn-ghost" id="cancel-edit-btn">Back to my plan</button>
+        </div>
+      </form>
+
+      <aside class="card preview-card roster-card" id="roster-card" aria-labelledby="roster-title">
+        <div class="rc-head">
+          <p class="eyebrow" id="roster-title">Your roster</p>
+          <span class="rc-sum" id="rc-sum" aria-live="polite"></span>
+        </div>
+        <div class="brush brush-sm" role="radiogroup" aria-label="Shift to place on the calendar" data-brush="cal"></div>
+        <div id="roster-cal" class="roster-cal"></div>
+        <p class="rc-hint">Tap a day to change just that day, like a swap or leave. <button type="button" class="link-btn" id="clear-overrides" hidden>Undo one-off changes</button></p>
+      </aside>
+    </section>
+
+    <section id="results" class="results" hidden aria-labelledby="results-title">
+      <div class="wrap">
+        <div class="results-head">
+          <div class="results-title">
+            <p class="eyebrow" id="results-eyebrow">Your plan</p>
+            <h2 id="results-title">Your sleep plan</h2>
+            <p class="results-links">
+              <button type="button" class="link-btn" id="edit-btn">Edit roster</button>
+              <span aria-hidden="true">·</span>
+              <button type="button" class="link-btn" id="reset-btn">Start over</button>
+            </p>
+          </div>
+          <div class="results-actions" role="toolbar" aria-label="Save or share this plan">
+            <button type="button" class="btn btn-primary" id="print-btn"><svg class="ic"><use href="#i-print"/></svg> Print summary</button>
+            <button type="button" class="btn btn-soft" id="ics-btn"><svg class="ic"><use href="#i-cal"/></svg> Add to calendar</button>
+            <button type="button" class="btn btn-soft" id="share-btn"><svg class="ic"><use href="#i-link"/></svg> <span>Copy link</span></button>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+        <div id="strategy-box"></div>
+        <div id="now-box"></div>
+        <div id="flags-box"></div>
+
+        <section class="card schedule-card" aria-labelledby="schedule-title">
+          <div class="schedule-head">
+            <div>
+              <h3 id="schedule-title" class="card-title-sm">Your schedule</h3>
+              <p class="card-sub" id="schedule-sub">Local time · rows run 4 am to 4 am</p>
+            </div>
+            <div class="schedule-tools">
+              <div class="seg seg-sm" role="radiogroup" aria-label="Schedule view">
+                <label><input type="radio" name="view" value="table" checked><span>Table</span></label>
+                <label><input type="radio" name="view" value="timeline"><span>Timeline</span></label>
+              </div>
+              <button type="button" class="btn btn-soft btn-sm" id="print-btn-2" title="Print a summary with this view"><svg class="ic"><use href="#i-print"/></svg> Print</button>
+            </div>
+          </div>
+          <ul class="legend-inline" id="schedule-legend">
+            <li><i class="sw sw-work"></i>Shift</li>
+            <li><i class="sw sw-commute"></i>Commute</li>
+            <li><i class="sw sw-sleep"></i>Sleep</li>
+            <li><i class="sw sw-nap"></i>Nap</li>
+            <li><i class="sw sw-seek"></i>Bright light</li>
+            <li><i class="sw sw-avoid"></i>Avoid light</li>
+            <li><i class="sw sw-day"></i>Daylight</li>
+          </ul>
+          <div id="schedule"></div>
+        </section>
+
+        <section class="card habits-card" aria-labelledby="habits-title">
+          <h3 id="habits-title" class="card-title-sm">Every day</h3>
+          <ul class="habits" id="habits"></ul>
+        </section>
+
+        <details class="more" id="more-details">
+          <summary class="more-head"><span>See it day by day</span><small>A checklist for each day, and a sleep chart</small><span class="chev" aria-hidden="true"></span></summary>
+          <div class="days-head">
+            <h3 class="section-sub" id="days-title">Your checklist</h3>
+            <button type="button" class="link-btn" id="expand-all">Expand all</button>
+          </div>
+          <div id="days" class="days"></div>
+
+          <section class="card chart-card" aria-labelledby="progress-title">
+            <h3 id="progress-title" class="card-title-sm">Sleep each day</h3>
+            <p class="card-sub" id="progress-sub"></p>
+            <div id="progress-chart" class="progress-chart"></div>
+          </section>
+        </details>
+
+        <p class="disclaimer-inline"><svg class="ic"><use href="#i-info"/></svg> Beta, still being tested. General guidance, not medical advice. Often struggling to sleep or stay awake? See your doctor: shift work disorder is treatable. Ask them before trying melatonin or sleeping pills.</p>
+
+        <aside class="learn-card" id="learn-card" aria-labelledby="learn-title">
+          <h3 id="learn-title" class="card-title-sm">Why this works</h3>
+          <p class="learn-links">
+            <a href="#science">How it works</a>
+            <a href="#protocol">Night shift tips</a>
+            <a href="#faq">Questions</a>
+            <a href="#references">Sources</a>
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="science" class="wrap prose-section" aria-labelledby="science-title">
+      <p class="eyebrow">How it works</p>
+      <h2 id="science-title">Why shifts are hard on sleep</h2>
+      <ol class="how-steps">
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-clock"/></svg></span><h3>Your body runs on day time</h3><p>Its clock makes you sleepy at night and alert by day, whatever your roster says.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-cal"/></svg></span><h3>It doesn't flip overnight</h3><p>A night or two barely moves it, and days off pull it back. So the plan only shifts it for longer runs, and only part way.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-sun"/></svg></span><h3>Light steers it</h3><p>Bright light early in a night shift helps. Morning light on the way home makes day sleep harder.</p></li>
+        <li class="card how-step"><span class="how-ic"><svg class="ic"><use href="#i-bed"/></svg></span><h3>Sleep that fits your day</h3><p>Your commute, getting ready and winding down are built in.</p></li>
+      </ol>
+      <div class="card light-guide">
+        <div class="lg-col"><span class="how-ic lg-west"><svg class="ic"><use href="#i-moon"/></svg></span><div><h3>Working a run of nights</h3><p>Bright light in the <strong>first part of the shift</strong>. Keep it <strong>dim on the way home</strong> and sleep in a dark room.</p></div></div>
+        <div class="lg-col"><span class="how-ic"><svg class="ic"><use href="#i-sun"/></svg></span><div><h3>Getting back to days, or early starts</h3><p>Get <strong>daylight soon after you wake</strong>. Keep the evening before an early start dim.</p></div></div>
+        <p class="lg-note">Your plan gives exact times, checked against local sunrise and sunset.</p>
+      </div>
+      <details class="science-more">
+        <summary>The science behind it, with sources</summary>
+        <div class="science-more-body">
+          <h3>Three ways to handle nights</h3>
+          <p><strong>Shift part way.</strong> Days off pull your clock back, so fully switching to nights rarely works. In a study of simulated night shifts, bright light during the shift, dark glasses outside and sleep in a dark room moved people's clocks part way, with much better mood, fatigue and performance at night<a class="ref" href="#ref-3">[3]</a>. A later review sets out a schedule along these lines for permanent nights<a class="ref" href="#ref-4">[4]</a>. The planner's version, with its own times: sleep straight after each night, and on days off between nights go to bed about 4 hours later than usual.</p>
+          <p><strong>Stay on day time.</strong> For a night or two: a shorter morning sleep, afternoon daylight and a nap before the next night. This is the planner's own approach.</p>
+          <p><strong>Stay on nights.</strong> Night hours on days off too: the most stable clock, but hard to live with. For permanent night workers, and picked automatically if your usual bedtime is already in the daytime.</p>
+          <h3>Light</h3>
+          <p>Timed bright light at work and less light in the morning improve alertness on nights (an AASM guideline<a class="ref" href="#ref-1">[1]</a>). The plan gives bright light until about 4:30 am, ending at least 2½ hours before the shift does. That cut-off is its own choice.</p>
+          <h3>Naps, caffeine and sleep length</h3>
+          <p>Planned naps before or during a night shift improve alertness, the AASM's strongest level of recommendation<a class="ref" href="#ref-1">[1]</a>. The plan suggests 90 minutes before a night shift; NIOSH describes naps of 1.5 hours or longer before nights<a class="ref" href="#ref-6">[6]</a>. Naps on a break are 20 minutes (the planner's choice) to limit grogginess. Caffeine is an option for alertness<a class="ref" href="#ref-1">[1]</a>, but even 6 hours before bed it disturbs sleep<a class="ref" href="#ref-5">[5]</a>, so the plan stops it 6 hours before each main sleep. Most adults need 7 hours or more<a class="ref" href="#ref-2">[2]</a>.</p>
+          <h3>Melatonin and sleeping pills</h3>
+          <p>Melatonin before day sleep can help night workers sleep (an AASM guideline), but it doesn't make you more alert at night<a class="ref" href="#ref-1">[1]</a>. A Cochrane review found about 24 extra minutes of day sleep, from low-quality evidence, and no faster sleep onset<a class="ref" href="#ref-7">[7]</a>. Sleeping pills may also be used for day sleep, with care about grogginess on the next shift<a class="ref" href="#ref-1">[1]</a>. Ask your doctor about either.</p>
+          <h3>Planner choices</h3>
+          <p>Not from guidelines: about 4 hours' sleep after the last night; up 45 minutes before you leave; 30 minutes to wind down after a night shift and an hour after others; bedtime at most 2 hours earlier before an early start; 4 nights as the point to shift part way; fewer than 11 hours between shifts flagged; and if your usual sleep can't fit before a shift, a sleep as late as possible before you leave.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="protocol" class="wrap prose-section" aria-labelledby="protocol-title">
+      <p class="eyebrow">Night shift tips</p>
+      <h2 id="protocol-title">A run of nights, step by step</h2>
+      <ol class="steps">
+        <li class="card step">
+          <span class="step-n">1</span>
+          <h3>Before your first night</h3>
+          <ul>
+            <li>Stay up later the night before and sleep in.</li>
+            <li>Nap before you leave<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-6">[6]</a>. Your plan times it.</li>
+          </ul>
+        </li>
+        <li class="card step">
+          <span class="step-n">2</span>
+          <h3>During the shift</h3>
+          <ul>
+            <li>Bright light early in the shift<a class="ref" href="#ref-1">[1]</a>.</li>
+            <li>Caffeine early on, none in the 6 hours before you sleep<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-5">[5]</a>.</li>
+            <li>A short nap on a break, if allowed<a class="ref" href="#ref-1">[1]</a>.</li>
+          </ul>
+        </li>
+        <li class="card step">
+          <span class="step-n">3</span>
+          <h3>Getting home and sleeping</h3>
+          <ul>
+            <li>Most drowsy-driving crashes are between 4 and 6 am<a class="ref" href="#ref-6">[6]</a>. Too sleepy? Nap first or get a lift.</li>
+            <li>Keep morning light out<a class="ref" href="#ref-1">[1]</a>. Dark glasses are safest if someone else drives<a class="ref" href="#ref-6">[6]</a>.</li>
+            <li>A very dark bedroom<a class="ref" href="#ref-6">[6]</a>: blackout blinds, eye mask, earplugs.</li>
+          </ul>
+        </li>
+        <li class="card step">
+          <span class="step-n">4</span>
+          <h3>After the last night</h3>
+          <ul>
+            <li>About 4 hours' sleep, then afternoon daylight.</li>
+            <li>Bed near your usual time that night.</li>
+            <li>This is the planner's own approach.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="faq" class="wrap prose-section" aria-labelledby="faq-title">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-title">Good to know</h2>
+      <div class="faq">
+        <details><summary>Which night shift approach should I pick?</summary><p>Let the planner decide if unsure: day time for 1–3 nights in a row, part way for longer runs (nights up to 3 days off apart count as one run). "Stay on nights" suits permanent night work, but is hard alongside family life.</p></details>
+        <details><summary>How do I enter a roster that doesn't repeat?</summary><p>Choose "Irregular or on call", pick a shift type and tap each day on the calendar. Any pattern can also be changed one day at a time, for a swap or leave.</p></details>
+        <details><summary>What does "on call" do to my plan?</summary><p>On-call days are treated as days at home, so your usual sleep stays. If you're called in, nap when you can the next day.</p></details>
+        <details><summary>Is it safe to wear sunglasses on the drive home?</summary><p>Only ones safe to drive in. NIOSH notes dark glasses after a night shift are safest when someone else drives<a class="ref" href="#ref-6">[6]</a>. Too sleepy to drive? Nap first or get a lift.</p></details>
+        <details><summary>What about melatonin or sleeping pills?</summary><p>Both can help day sleep, but melatonin's benefit is small and it won't make you more alert at work<a class="ref" href="#ref-1">[1]</a><a class="ref" href="#ref-7">[7]</a>. Sleeping pills can leave you groggy on the next shift<a class="ref" href="#ref-1">[1]</a>. Ask your doctor first, especially if you're pregnant, take other medicines or have a health condition.</p></details>
+        <details><summary>Why does my plan show less sleep than I need on some days?</summary><p>Some rosters don't leave room, like a late shift then an early start. The plan fits in what it can, adds naps where they help, and flags those days.</p></details>
+        <details><summary>Is my data stored anywhere?</summary><p>No. Everything runs in your browser. This device remembers your roster ("Start over" clears it), ticked steps and display choices. A share link holds your roster in the URL, so whoever you send it to can see it.</p></details>
+        <details><summary>Does it work offline?</summary><p>Yes, after your first visit. On a phone, "Add to Home Screen" installs it like an app.</p></details>
+        <details><summary>How accurate is this?</summary><p>It applies general rules about sleep and light to your roster, and people vary, so treat the times as a guide. Often unable to sleep, or sleepy at work or on the road? See your doctor.</p></details>
+      </div>
+    </section>
+
+    <section id="references" class="wrap prose-section" aria-labelledby="references-title">
+      <p class="eyebrow">Sources</p>
+      <h2 id="references-title">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Morgenthaler TI, Lee-Chiong T, Alessi C, et al. Practice parameters for the clinical evaluation and treatment of circadian rhythm sleep disorders. An American Academy of Sleep Medicine report. <em>Sleep</em>. 2007;30(11):1445–1459. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2082098/">PMC2082098</a></li>
+        <li id="ref-2">Watson NF, Badr MS, Belenky G, et al. Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. <em>J Clin Sleep Med</em>. 2015;11(6):591–592. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4442216/">PMC4442216</a></li>
+        <li id="ref-3">Smith MR, Fogg LF, Eastman CI. A compromise circadian phase position for permanent night work improves mood, fatigue, and performance. <em>Sleep</em>. 2009;32(11):1481–1489. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2768954/">PMC2768954</a></li>
+        <li id="ref-4">Smith MR, Eastman CI. Shift work: health, performance and safety problems, traditional countermeasures, and innovative management strategies to reduce circadian misalignment. <em>Nat Sci Sleep</em>. 2012;4:111–132. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3630978/">PMC3630978</a></li>
+        <li id="ref-5">Drake C, Roehrs T, Shambroom J, Roth T. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. <em>J Clin Sleep Med</em>. 2013;9(11):1195–1200. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807/">PMC3805807</a></li>
+        <li id="ref-6">National Institute for Occupational Safety and Health. <em>NIOSH Training for Nurses on Shift Work and Long Work Hours</em>. DHHS (NIOSH) Publication No. 2015-115. <a href="https://www.cdc.gov/niosh/work-hour-training-for-nurses/">cdc.gov</a></li>
+        <li id="ref-7">Liira J, Verbeek JH, Costa G, et al. Pharmacological interventions for sleepiness and sleep disturbances caused by shift work. <em>Cochrane Database Syst Rev</em>. 2014;(8):CD009776. <a href="https://doi.org/10.1002/14651858.CD009776.pub2">doi.org</a></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>Meridian</strong> is a free <a href="../">jet lag</a> and shift work planner. Calculations run entirely in your browser.</p>
+      <p class="muted">For general information only, not medical advice. Based on AASM guidance and published research (<a href="#references">see references</a>).</p>
+      <p class="muted"><a href="https://github.com/ts-iowa/meridian/issues">Report a problem</a> · <a href="https://github.com/ts-iowa/meridian">Source code</a> (MIT license)</p>
+    </div>
+  </footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="wrap">Meridian needs JavaScript to calculate your plan.</p></noscript>
+</body>
+</html>

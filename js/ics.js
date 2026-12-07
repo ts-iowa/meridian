@@ -6,18 +6,18 @@ import { MELATONIN_DOSE } from './engine.js';
 const MIN = 60000;
 const enc = new TextEncoder();
 // Event IDs live under the site's domain (update this if the site moves to a custom domain)
-const UID_DOMAIN = 'ts-iowa.github.io';
+export const UID_DOMAIN = 'ts-iowa.github.io';
 
-function stamp(t) {
+export function stamp(t) {
   return new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
-function escText(s) {
+export function escText(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 }
 
 // Fold lines at 75 octets without splitting multi-byte characters
-function fold(line) {
+export function fold(line) {
   if (enc.encode(line).length <= 75) return line;
   const out = [];
   let cur = '';

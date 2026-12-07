@@ -1,6 +1,8 @@
-# Meridian · Jet Lag Planner
+# Meridian · Jet Lag and Shift Work Planner
 
-A free, personalized jet lag planner. It's a static site (plain HTML, CSS and JavaScript, no build step) hosted on GitHub Pages.
+Free, personalized sleep and light planners: one for **jet lag** and one for **shift work**. It's a static site (plain HTML, CSS and JavaScript, no build step) hosted on GitHub Pages. The two planners are separate pages, linked by tabs in the header.
+
+## Jet lag planner
 
 Enter your route, flight times and usual sleep schedule. You get a day-by-day plan covering:
 
@@ -9,7 +11,7 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 - **After you land:** exact windows to **seek** and **avoid** bright light, bedtimes, a caffeine cut-off, nap rules and optional melatonin. It continues until your body clock catches up.
 - **The trip home:** a return plan built from wherever your body clock is on the day you fly back.
 
-## What makes it different
+### What makes it different
 
 | | |
 |---|---|
@@ -21,7 +23,7 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 | **Take it with you** | Calendar export (.ics) with reminders, a share link (the whole trip is in the URL), print/PDF, and offline use as an installable web app |
 | **Private** | Everything is computed in the browser. No accounts, no tracking, no third-party requests (fonts are self-hosted) |
 
-## The model (CDC / AASM aligned)
+### The model (CDC / AASM aligned)
 
 - Pre-trip shift of 1 h/day for up to 3 days; body clock then moves about **1 h/day earlier** or **1.5 h/day later** (CDC Yellow Book).
 - The body-temperature low is placed **3 h before habitual wake** (CDC: 2–4 h). Light after it shifts the clock earlier, light before it later; light windows are the waking hours nearest that point, checked against sunrise/sunset.
@@ -30,24 +32,53 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 - Melatonin (optional): only for eastward trips across 5+ zones, shortly before destination bedtime from arrival night (Cochrane; the plan caps it at 5 nights); 0.5–1 mg is often enough, doses over 5 mg aren't recommended (CDC). None for westward trips, where the benefit is smaller (Cochrane).
 - Caffeine fine for daytime alertness, none within 6 h of bed; naps 20–30 min (CDC).
 
-Full references are listed at the bottom of the site. The logic lives in [`js/engine.js`](js/engine.js), a pure module with no DOM.
+Full references are listed at the bottom of the page. The logic lives in [`js/engine.js`](js/engine.js), a pure module with no DOM.
+
+## Shift work planner
+
+At [`/shift/`](shift/). Enter your roster, shift times, usual bedtime, sleep need and commute. You get a plan for up to 8 weeks covering when to sleep, nap, seek and avoid bright light, and stop caffeine, around every shift.
+
+- **Rosters:** presets (4 on 4 off, Panama, DuPont, weekly and fast rotations, blocks of nights, early starts, irregular / on call) or a custom repeating pattern. Tap any day on the calendar to change just that day.
+- **Shift types:** early, day, late, night and on call, each with its own times.
+- **Nights:** pick an approach or let the planner choose. Short runs keep your body clock on day time. Runs of 4+ nights shift it part way (a compromise), or you can choose to stay on nights.
+- **Personal:** commute (and whether you drive), sleep need, naps on a break at work, caffeine and optional melatonin.
+- **Warnings:** short-sleep days, quick returns under 11 h, and drowsy drives home after nights (4–6 am is the peak risk).
+- **Same tools as the jet lag planner:** a "right now" panel, table and timeline views, a day-by-day checklist with a sleep chart, calendar export (.ics), a share link, print/PDF, offline use, 12/24 h and dark mode.
+
+### The model
+
+- Napping before night shifts, bright light during the shift with darkness in the morning, and optional melatonin before day sleep follow the AASM practice parameters (Morgenthaler 2007). Melatonin may add a little day sleep but doesn't improve alertness at night (Cochrane, Liira 2014).
+- The part-way approach for longer runs follows the compromise schedules of Smith, Fogg & Eastman (2009) and Smith & Eastman (2012): bright light early in the shift, dark glasses on the way home, a dark bedroom, and later sleep on days off between nights.
+- 7+ h sleep for adults (AASM/SRS, Watson 2015). Caffeine none in the 6 h before sleep (Drake 2013). A 90-minute nap before nights, a very dark bedroom, and drowsy-driving risk peaking at 4–6 am (NIOSH).
+- If your usual bedtime is already in the daytime (permanent nights), the planner keeps you on night time and skips the short sleep after the last night.
+- The planner's own choices, labelled as such on the page: a 4 h sleep after the last night, 45 min to get ready, a 30–60 min wind-down, bedtime at most 2 h earlier before early starts, 4 nights as the threshold for the part-way approach, 11 h for a quick return, and a safety net that fits a sleep in before any shift that would otherwise end more than 20 h after your last one.
+
+The logic lives in [`js/shift-engine.js`](js/shift-engine.js), also a pure module with no DOM. Days run 4 am to 4 am, and sleep counts on the calendar day you wake.
 
 ## Project layout
 
 ```
-index.html              page shell and content
-css/styles.css          design tokens (light and dark), layout, print styles
-js/engine.js            circadian plan generator
+index.html              jet lag planner page
+shift/index.html        shift work planner page
+css/styles.css          design tokens (light and dark), layout, print styles (both pages)
+js/common.js            shared UI helpers: formatting, preferences, header toggles, city search, toasts
+js/engine.js            jet lag plan generator
+js/shift-engine.js      shift work plan generator
 js/tz.js                DST-aware time-zone helpers (Intl only)
 js/sun.js               sunrise/sunset calculation
 js/cities.js            ~300 cities with time zones, coordinates and airport codes
-js/ics.js               calendar export
-js/ui.js                form, rendering, share link, "right now" panel
+js/ics.js               calendar export (jet lag)
+js/shift-ics.js         calendar export (shift work)
+js/ui.js                jet lag page: form, rendering, share link, "right now" panel
+js/shift-ui.js          shift work page: roster editor, rendering, share link, "right now" panel
 sw.js, manifest.webmanifest   offline support / installable app
 fonts/                  self-hosted Fraunces and Inter (SIL OFL, see fonts/OFL.txt)
 icons/                  app icons, social preview image, install screenshots
 404.html, robots.txt, sitemap.xml   hosting extras
-tests/engine.test.mjs   engine tests (run on every push by .github/workflows/test.yml)
+tests/engine.test.mjs   jet lag engine tests          } run on every push by
+tests/shift.test.mjs    shift engine tests            } .github/workflows/test.yml
+tests/shift-scenarios.mjs, shift-scenarios.test.mjs
+                        50 roster scenarios checked against shared invariants
 ```
 
 ## Run locally
@@ -55,7 +86,7 @@ tests/engine.test.mjs   engine tests (run on every push by .github/workflows/tes
 ```sh
 python3 -m http.server 8000
 # open http://localhost:8000
-npm test        # needs Node 20+; same as: node tests/engine.test.mjs
+npm test        # needs Node 20+; runs the jet lag, shift and scenario tests
 ```
 
 ## Deploy
@@ -68,10 +99,10 @@ When you change a cached file, bump `VERSION` in `sw.js` so installed copies pic
 
 The site's address appears in a few places. Update them all together:
 
-- `index.html`: `rel="canonical"`, `og:url`, `og:image`
+- `index.html` and `shift/index.html`: `rel="canonical"`, `og:url`, `og:image`
 - `404.html`: the "Go to the planner" link
-- `sitemap.xml` and `robots.txt`
-- `js/ics.js`: `UID_DOMAIN`, and the matching check in `tests/engine.test.mjs`
+- `sitemap.xml` (both pages) and `robots.txt`
+- `js/ics.js`: `UID_DOMAIN`, and the matching checks in `tests/engine.test.mjs` and `tests/shift.test.mjs`
 - add a `CNAME` file containing the domain
 
 ## License
@@ -80,4 +111,4 @@ Code: [MIT](LICENSE). Fonts: SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OF
 
 ## Disclaimer
 
-For general information only, not medical advice. In the US, melatonin isn't regulated by the FDA, so the actual content can differ from the label. Talk to your doctor before using it.
+For general information only, not medical advice. If you often struggle to sleep or stay awake on your roster, talk to your doctor: shift work disorder is treatable. In the US, melatonin isn't regulated by the FDA, so the actual content can differ from the label. Talk to your doctor before using it.

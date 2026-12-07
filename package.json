@@ -1,7 +1,7 @@
 {
   "name": "meridian",
   "version": "1.0.0",
-  "description": "A free, personalized jet lag planner (static site, no build step).",
+  "description": "Free jet lag and shift work sleep planners (static site, no build step).",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node tests/engine.test.mjs",
+    "test": "node tests/engine.test.mjs && node tests/shift.test.mjs && node tests/shift-scenarios.test.mjs",
     "start": "python3 -m http.server 8000"
   }
 }
