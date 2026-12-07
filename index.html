@@ -125,17 +125,22 @@
       <form id="trip-form" class="card form-card" novalidate>
         <h2 id="planner-title" class="card-title">Plan your trip</h2>
 
+        <div class="tiles trip-type" role="radiogroup" aria-label="Trip type">
+          <label class="tile"><input type="radio" name="trip" value="round" checked><span><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>Round trip</span></label>
+          <label class="tile"><input type="radio" name="trip" value="one"><span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>One way</span></label>
+        </div>
+
         <fieldset class="group">
-          <legend>Route</legend>
+          <legend>Where you're going</legend>
           <div class="route-row">
             <div class="field combo" data-combo="from">
-              <label for="from-input">Home (flying from)</label>
+              <label for="from-input">Flying from <span class="hint">(your home)</span></label>
               <input id="from-input" type="text" autocomplete="off" spellcheck="false" placeholder="City or airport code" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list">
               <ul id="from-list" class="combo-list" role="listbox" hidden></ul>
             </div>
             <button type="button" class="icon-btn swap-btn" id="swap-btn" aria-label="Swap origin and destination" title="Swap"><svg class="ic"><use href="#i-swap"/></svg></button>
             <div class="field combo" data-combo="to">
-              <label for="to-input">Destination</label>
+              <label for="to-input">Flying to</label>
               <input id="to-input" type="text" autocomplete="off" spellcheck="false" placeholder="City or airport code" role="combobox" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list">
               <ul id="to-list" class="combo-list" role="listbox" hidden></ul>
             </div>
@@ -143,111 +148,71 @@
         </fieldset>
 
         <fieldset class="group">
-          <legend>Outbound flight</legend>
-          <div class="grid-2">
-            <div class="field">
-              <label for="dep-date">Departure date</label>
-              <input id="dep-date" type="date" required>
-            </div>
-            <div class="field">
-              <label for="dep-time">Departure time <span class="hint" data-hint="from">local</span></label>
-              <input id="dep-time" type="time" required>
-            </div>
+          <legend>Your flight there <span class="legend-hint">local times, as on your ticket</span></legend>
+          <div class="when-row">
+            <span class="when-label" aria-hidden="true">Departs<small data-hint="from">local time</small></span>
+            <input id="dep-date" type="date" required aria-label="Departure date">
+            <input id="dep-time" type="time" required aria-label="Departure time" data-zone="from">
           </div>
-          <div class="seg" role="radiogroup" aria-label="How to enter the arrival">
-            <label><input type="radio" name="arr-mode" value="arrival" checked><span>Arrival time</span></label>
-            <label><input type="radio" name="arr-mode" value="duration"><span>Flight length</span></label>
-          </div>
-          <div class="grid-2" id="arr-fields">
-            <div class="field">
-              <label for="arr-date">Arrival date</label>
-              <input id="arr-date" type="date">
-            </div>
-            <div class="field">
-              <label for="arr-time">Arrival time <span class="hint" data-hint="to">local</span></label>
-              <input id="arr-time" type="time">
-            </div>
-          </div>
-          <div class="grid-2" id="dur-fields" hidden>
-            <div class="field">
-              <label for="dur-h">Hours</label>
-              <input id="dur-h" type="number" min="0" max="40" inputmode="numeric" value="8">
-            </div>
-            <div class="field">
-              <label for="dur-m">Minutes</label>
-              <input id="dur-m" type="number" min="0" max="59" step="5" inputmode="numeric" value="0">
-            </div>
+          <div class="when-row">
+            <span class="when-label" aria-hidden="true">Lands<small data-hint="to">local time</small></span>
+            <input id="arr-date" type="date" aria-label="Arrival date">
+            <input id="arr-time" type="time" aria-label="Arrival time" data-zone="to">
           </div>
           <p class="field-note" id="flight-note" aria-live="polite"></p>
         </fieldset>
 
+        <fieldset class="group" id="ret-group">
+          <legend>Your flight home <span class="legend-hint">adds a plan for getting back to normal</span></legend>
+          <div class="when-row">
+            <span class="when-label" aria-hidden="true">Departs<small data-hint="to">local time</small></span>
+            <input id="ret-date" type="date" aria-label="Flight home departure date">
+            <input id="ret-time" type="time" value="12:00" aria-label="Flight home departure time" data-zone="to">
+          </div>
+        </fieldset>
+
         <fieldset class="group">
-          <legend>Your usual sleep <span class="legend-hint">at home, on a normal night</span></legend>
+          <legend>Your usual sleep <span class="legend-hint">on a normal night at home</span></legend>
           <div class="grid-2">
             <div class="field">
               <label for="bed">Bedtime</label>
               <input id="bed" type="time" value="23:00" required>
             </div>
             <div class="field">
-              <label for="wake">Wake time</label>
+              <label for="wake">Wake-up time</label>
               <input id="wake" type="time" value="07:00" required>
             </div>
           </div>
         </fieldset>
 
-        <fieldset class="group">
-          <legend>Coming back? <span class="legend-hint">optional; improves the strategy and adds a return plan</span></legend>
-          <div class="grid-2">
-            <div class="field">
-              <label for="ret-date">Return date</label>
-              <input id="ret-date" type="date">
-            </div>
-            <div class="field">
-              <label for="ret-time">Return departure <span class="hint" data-hint="to">local</span></label>
-              <input id="ret-time" type="time" value="12:00">
-            </div>
+        <details class="goal-opts" id="goal-opts">
+          <summary class="goal-head">
+            <span class="goal-head-title">Your goal <span class="legend-hint">optional</span></span>
+            <span class="goal-now" id="goal-now">Best for my trip</span>
+            <span class="chev" aria-hidden="true"></span>
+          </summary>
+          <div class="tiles goal-tiles" role="radiogroup" aria-label="Your goal">
+            <label class="tile"><input type="radio" name="goal" value="auto" checked><span>Best for my trip</span></label>
+            <label class="tile"><input type="radio" name="goal" value="adjust"><span>Adjust to local time</span></label>
+            <label class="tile"><input type="radio" name="goal" value="home"><span>Stay on home time</span></label>
+            <label class="tile"><input type="radio" name="goal" value="event"><span>Sharp for an event</span></label>
+            <label class="tile goal-partial" id="goal-partial" hidden><input type="radio" name="goal" value="partial"><span>Meet halfway</span></label>
           </div>
-        </fieldset>
-
-        <details class="more-opts" id="more-opts">
-          <summary class="more-opts-head"><span>More options</span><small id="more-opts-sum">3 prep days · planner decides · melatonin and caffeine tips on</small><span class="chev" aria-hidden="true"></span></summary>
-          <fieldset class="group">
-            <legend>Days to prepare before you fly</legend>
-            <div class="seg seg-4" role="radiogroup" aria-label="Preparation days">
-              <label><input type="radio" name="prep" value="0"><span>None</span></label>
-              <label><input type="radio" name="prep" value="1"><span>1 day</span></label>
-              <label><input type="radio" name="prep" value="2"><span>2 days</span></label>
-              <label><input type="radio" name="prep" value="3" checked><span>3 days</span></label>
-            </div>
-            <p class="field-note">Each prep day moves your sleep about an hour toward the destination.</p>
-          </fieldset>
-
-          <fieldset class="group">
-            <legend>Your goal</legend>
-            <div class="goal-grid" role="radiogroup">
-              <label class="goal"><input type="radio" name="goal" value="auto" checked><span><strong>Let the planner decide</strong><small>Home time for short stays, otherwise fully adjust</small></span></label>
-              <label class="goal"><input type="radio" name="goal" value="adjust"><span><strong>Fully adjust</strong><small>Get onto local time as fast as possible</small></span></label>
-              <label class="goal"><input type="radio" name="goal" value="home"><span><strong>Stay on home time</strong><small>Best for very short trips</small></span></label>
-              <label class="goal"><input type="radio" name="goal" value="partial"><span><strong>Meet halfway</strong><small>Shift about half the gap. Not part of CDC/AASM guidance</small></span></label>
-              <label class="goal"><input type="radio" name="goal" value="event"><span><strong>Be sharp for an event</strong><small>A meeting, race or ceremony at a set time</small></span></label>
-            </div>
-            <div class="grid-2" id="event-fields" hidden>
-              <div class="field">
-                <label for="ev-date">Event date</label>
-                <input id="ev-date" type="date">
-              </div>
-              <div class="field">
-                <label for="ev-time">Event time <span class="hint" data-hint="to">local</span></label>
-                <input id="ev-time" type="time" value="09:00">
-              </div>
-            </div>
-          </fieldset>
-
-          <fieldset class="group">
-            <legend>Include</legend>
-            <label class="switch"><input type="checkbox" id="opt-mel" checked><span class="track" aria-hidden="true"></span><span>Melatonin timing <small>(eastward trips of 5+ time zones; ask your doctor first)</small></span></label>
-            <label class="switch"><input type="checkbox" id="opt-caf" checked><span class="track" aria-hidden="true"></span><span>Caffeine guidance</span></label>
-          </fieldset>
+          <div class="when-row event-row" id="event-fields" hidden>
+            <span class="when-label" aria-hidden="true">Event<small data-hint="to">local time</small></span>
+            <input id="ev-date" type="date" aria-label="Event date">
+            <input id="ev-time" type="time" value="09:00" aria-label="Event time" data-zone="to">
+          </div>
+          <details class="goal-help">
+            <summary>What do these mean? <span class="chev" aria-hidden="true"></span></summary>
+            <dl>
+              <div><dt>Best for my trip</dt><dd>The planner chooses for you. If you're there for about 3 days or less, you stay on home time. For longer trips, you adjust to local time.</dd></div>
+              <div><dt>Adjust to local time</dt><dd>Shift your body clock to the destination as quickly as is comfortable. Best when you're staying long enough to settle in.</dd></div>
+              <div><dt>Stay on home time</dt><dd>Keep your home sleep times and plan your days around them. Best for very short trips, where adjusting would only be undone.</dd></div>
+              <div><dt>Sharp for an event</dt><dd>Plans your shift so you're most alert at a set time, like a meeting, race or ceremony. Add its date and time.</dd></div>
+            </dl>
+            <p>Every plan starts getting you ready up to 3 days before you fly, with light, caffeine and melatonin tips.</p>
+          </details>
         </details>
 
         <p class="form-error" id="form-error" role="alert" hidden></p>

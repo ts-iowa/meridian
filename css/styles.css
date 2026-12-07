@@ -229,6 +229,53 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .swap-btn { justify-self: center; transform: rotate(90deg); }
 @media (min-width: 600px) { .route-row { grid-template-columns: 1fr auto 1fr; gap: 12px; } .swap-btn { transform: none; margin-bottom: 3px; } }
 
+/* jet lag form: round trip or one way, then one row per flight ("Departs / Chicago time  [date] [time]") */
+.when-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.when-row + .when-row { margin-top: 10px; }
+.when-row[hidden] { display: none; }
+.when-label { display: flex; flex-direction: column; font-size: .92rem; font-weight: 600; color: var(--ink); line-height: 1.25; }
+.when-label small { font-size: .8rem; font-weight: 450; color: var(--muted); }
+@media (max-width: 479px) {
+  .when-row { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .when-label { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; }
+}
+/* pick-one tiles: a radio dot, and the chosen tile filled in */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trip-type { max-width: 380px; margin: 14px 0 6px; }
+.tile { position: relative; cursor: pointer; }
+.tile[hidden] { display: none; }
+.tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.tile > span { display: flex; align-items: center; gap: 10px; height: 100%; min-height: 50px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font-size: .93rem; font-weight: 550; line-height: 1.25; transition: border-color .15s, background-color .15s; }
+.tile > span::before { content: ''; flex: none; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--surface); }
+.tile .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.tile:hover > span { border-color: var(--muted); color: var(--ink); }
+.tile input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); color: var(--ink); }
+.tile input:checked + span::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, var(--surface) 4.5px); }
+.tile input:checked + span .ic { color: var(--accent-ink); }
+.tile input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.goal-tiles .goal-partial { grid-column: 1 / -1; }
+@media (max-width: 479px) { .tile .ic { display: none; } .tile > span { padding: 10px 12px; } }
+
+/* the goal is optional: folded, with the current choice shown on its header */
+.goal-opts { border-top: 1px solid var(--line); }
+.goal-opts[open] { padding-bottom: 18px; }
+.goal-head { display: grid; grid-template-columns: auto minmax(0, 1fr) 20px; align-items: center; gap: 10px; padding: 16px 0; cursor: pointer; list-style: none; }
+.goal-head::-webkit-details-marker { display: none; }
+.goal-head-title { font-weight: 650; font-size: .95rem; }
+.goal-now { justify-self: end; text-align: right; color: var(--accent-ink); font-size: .9rem; font-weight: 550; }
+.goal-opts[open] .goal-now { visibility: hidden; }
+.goal-opts[open] > .goal-head .chev { transform: rotate(225deg); margin-top: 4px; }
+.event-row { margin-top: 12px; }
+.goal-help { margin-top: 12px; }
+.goal-help summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; color: var(--accent-ink); font-weight: 550; font-size: .9rem; padding: 4px 0; }
+.goal-help summary::-webkit-details-marker { display: none; }
+.goal-help summary .chev { border-color: var(--accent-ink); }
+.goal-help[open] summary .chev { transform: rotate(225deg); margin-top: 4px; }
+.goal-help dl { display: grid; gap: 12px; margin: 8px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.goal-help dt { font-weight: 600; font-size: .92rem; color: var(--ink); }
+.goal-help dd { margin: 2px 0 0; font-size: .88rem; color: var(--ink-2); }
+.goal-help p { margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+
 .combo-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow); max-height: 320px; overflow: auto; }
 .combo-list li { padding: 9px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--surface-2); }

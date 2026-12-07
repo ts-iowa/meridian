@@ -20,13 +20,15 @@ const notes = (...xs) => xs.filter(Boolean).join(' · ');
 // ---------------------------------------------------------------------------
 // Form state
 
-const state = { from: null, to: null, plan: null, leg: 'out', paramsKey: '' };
+// Prep days and the tip switches are no longer on the form, but a share link can still set them
+const EXTRA_DEFAULTS = { p: '3', m: '1', c: '1' };
+const state = { from: null, to: null, plan: null, leg: 'out', paramsKey: '', extra: { ...EXTRA_DEFAULTS } };
 const els = {
   form: $('#trip-form'), fromInput: $('#from-input'), toInput: $('#to-input'),
   depDate: $('#dep-date'), depTime: $('#dep-time'), arrDate: $('#arr-date'), arrTime: $('#arr-time'),
-  durH: $('#dur-h'), durM: $('#dur-m'), bed: $('#bed'), wake: $('#wake'),
+  bed: $('#bed'), wake: $('#wake'),
   retDate: $('#ret-date'), retTime: $('#ret-time'), evDate: $('#ev-date'), evTime: $('#ev-time'),
-  mel: $('#opt-mel'), caf: $('#opt-caf'), error: $('#form-error'), preview: $('#preview'),
+  error: $('#form-error'), preview: $('#preview'),
   results: $('#results'), flightNote: $('#flight-note'),
 };
 
@@ -45,42 +47,35 @@ function setPlace(which, place) {
   updatePreview();
 }
 
+// Each date and time row says whose clock it is in, on screen and to screen readers
 function updateHints() {
-  $$('[data-hint]').forEach((h) => {
-    const p = state[h.dataset.hint];
-    h.textContent = p ? `${shortName(p)} time` : 'local';
+  const zone = (which) => (state[which] ? `${shortName(state[which])} time` : 'local time');
+  $$('[data-hint]').forEach((h) => { h.textContent = zone(h.dataset.hint); });
+  $$('input[data-zone]').forEach((i) => {
+    i.dataset.label ??= i.getAttribute('aria-label');
+    i.setAttribute('aria-label', `${i.dataset.label}, ${zone(i.dataset.zone)}`);
   });
 }
 
-function syncModes() {
-  const dur = radio('arr-mode') === 'duration';
-  $('#arr-fields').hidden = dur;
-  $('#dur-fields').hidden = !dur;
-  $('#event-fields').hidden = radio('goal') !== 'event';
-  updateOptsSummary();
-}
+const roundTrip = () => radio('trip') !== 'one';
+const GOAL_LABEL = { auto: 'Best for my trip', adjust: 'Adjust to local time', home: 'Stay on home time', event: 'Sharp for an event', partial: 'Meet halfway' };
 
-// The folded "More options" shows its current choices, so nothing hidden is a surprise
-const GOAL_SHORT = { auto: 'planner decides', adjust: 'fully adjust', home: 'stay on home time', partial: 'meet halfway', event: 'sharp for an event' };
-function updateOptsSummary() {
-  const p = Number(radio('prep') ?? 3);
-  const tips = [els.mel.checked && 'melatonin', els.caf.checked && 'caffeine'].filter(Boolean);
-  $('#more-opts-sum').textContent = [
-    p ? `${p} prep day${p === 1 ? '' : 's'}` : 'No prep days',
-    GOAL_SHORT[radio('goal')] || GOAL_SHORT.auto,
-    tips.length ? `${tips.join(' and ')} tips on` : 'no melatonin or caffeine tips',
-  ].join(' · ');
+function syncModes() {
+  const goal = radio('goal') || 'auto';
+  $('#ret-group').hidden = !roundTrip();
+  $('#event-fields').hidden = goal !== 'event';
+  $('#goal-now').textContent = GOAL_LABEL[goal];
+  // "Meet halfway" is only offered to plans that already use it (from an older share link)
+  if (goal === 'partial') $('#goal-partial').hidden = false;
 }
 
 function readForm() {
   return {
     f: state.from?.id || '', t: state.to?.id || '',
-    dd: els.depDate.value, dt: els.depTime.value,
-    am: radio('arr-mode') === 'duration' ? 'd' : 'a',
-    ad: els.arrDate.value, at: els.arrTime.value, dh: els.durH.value, dm: els.durM.value,
-    b: els.bed.value, w: els.wake.value, rd: els.retDate.value, rt: els.retTime.value,
-    p: radio('prep'), g: radio('goal'), ed: els.evDate.value, et: els.evTime.value,
-    m: els.mel.checked ? '1' : '0', c: els.caf.checked ? '1' : '0',
+    dd: els.depDate.value, dt: els.depTime.value, am: 'a', ad: els.arrDate.value, at: els.arrTime.value,
+    b: els.bed.value, w: els.wake.value, rd: roundTrip() ? els.retDate.value : '', rt: els.retTime.value,
+    p: state.extra.p, g: radio('goal'), ed: els.evDate.value, et: els.evTime.value,
+    m: state.extra.m, c: state.extra.c,
   };
 }
 
@@ -94,13 +89,23 @@ function writeForm(v) {
   }
   const set = (el, val) => { if (typeof val === 'string' && val !== '') el.value = val; };
   set(els.depDate, v.dd); set(els.depTime, v.dt); set(els.arrDate, v.ad); set(els.arrTime, v.at);
-  set(els.durH, v.dh); set(els.durM, v.dm); set(els.bed, v.b); set(els.wake, v.w);
+  set(els.bed, v.b); set(els.wake, v.w);
+  // older links could give the flight length instead of the landing time: work the landing out
+  const dur = (Number(v.dh) || 0) * 60 + (Number(v.dm) || 0);
+  if (v.am === 'd' && dur > 0 && state.from && state.to && v.dd && parseHM(v.dt) != null) {
+    const arrUtc = zonedToUtc(state.from.tz, v.dd, parseHM(v.dt)) + dur * MIN;
+    els.arrDate.value = localDateISO(state.to.tz, arrUtc);
+    els.arrTime.value = fmtHM(localMinutes(state.to.tz, arrUtc));
+  }
   els.retDate.value = typeof v.rd === 'string' ? v.rd : ''; set(els.retTime, v.rt); set(els.evDate, v.ed); set(els.evTime, v.et);
-  if (v.am) setRadio('arr-mode', v.am === 'd' ? 'duration' : 'arrival');
-  if (v.p != null) setRadio('prep', v.p);
+  setRadio('trip', els.retDate.value ? 'round' : 'one');
   if (v.g) setRadio('goal', v.g);
-  if (v.m != null) els.mel.checked = v.m !== '0';
-  if (v.c != null) els.caf.checked = v.c !== '0';
+  $('#goal-opts').open = (radio('goal') || 'auto') !== 'auto'; // a chosen goal stays in view
+  state.extra = {
+    p: ['0', '1', '2', '3'].includes(v.p) ? v.p : EXTRA_DEFAULTS.p,
+    m: v.m === '0' ? '0' : '1',
+    c: v.c === '0' ? '0' : '1',
+  };
   syncModes();
   updatePreview();
   return placesOk;
@@ -115,16 +120,10 @@ function toInput(v) {
   if (!v.dd) bad(els.depDate, 'Add your departure date.');
   const depTime = parseHM(v.dt);
   if (depTime == null) bad(els.depTime, 'Add your departure time.');
-  let arrTime = null;
-  let durationMin = null;
-  if (v.am === 'a') {
-    arrTime = parseHM(v.at);
-    if (!v.ad) bad(els.arrDate, 'Add your arrival date (destination local time).');
-    if (arrTime == null) bad(els.arrTime, 'Add your arrival time (destination local time).');
-  } else {
-    durationMin = (Number(v.dh) || 0) * 60 + (Number(v.dm) || 0);
-    if (!durationMin) bad(els.durH, 'Add the flight length.');
-  }
+  const arrTime = parseHM(v.at);
+  if (!v.ad) bad(els.arrDate, 'Add the date your flight lands (destination local time).');
+  if (arrTime == null) bad(els.arrTime, 'Add the time your flight lands (destination local time).');
+  if (roundTrip() && !v.rd) bad(els.retDate, 'Add the date of your flight home, or choose One way.');
   const bed = parseHM(v.b);
   const wake = parseHM(v.w);
   if (bed == null) bad(els.bed, 'Add your usual bedtime.');
@@ -145,7 +144,7 @@ function toInput(v) {
   return {
     input: {
       home: state.from, dest: state.to,
-      depDate: v.dd, depTime, arrDate: v.am === 'a' ? v.ad : null, arrTime, durationMin,
+      depDate: v.dd, depTime, arrDate: v.ad, arrTime, durationMin: null,
       bed, wake, retDate: v.rd || null, retTime: parseHM(v.rt) ?? 12 * 60,
       prepDays: Number(v.p ?? 3), goal, event,
       melatonin: v.m !== '0', caffeine: v.c !== '0',
@@ -197,7 +196,7 @@ function updatePreview() {
   const oD = offsetHours(to.tz, refUtc);
   const raw = oD - oH;
   const diff = norm12(raw);
-  const prepDays = Number(radio('prep') ?? 3);
+  const prepDays = Number(state.extra.p);
   const choice = chooseShift(diff, prepDays);
   const now = Date.now();
   const clock = (p) => `<div class="pv-clock"><div class="pv-city">${esc(shortName(p))}</div><div class="pv-time" data-live-tz="${esc(p.tz)}">${fT(p.tz, now)}</div><div class="pv-day">${fD(p.tz, now)} · UTC${formatOffset(offsetHours(p.tz, now))}</div></div>`;
@@ -257,7 +256,7 @@ function updatePreview() {
     const res = toInputQuiet(v);
     if (res) {
       const t = resolveTimes(res);
-      els.flightNote.textContent = `Flight time: ${fDur(t.flightMin)}${v.am === 'd' ? ` · lands ${fT(to.tz, t.arrUtc)} ${fD(to.tz, t.arrUtc)} ${shortName(to)} time` : ''}`;
+      els.flightNote.textContent = `Flight time: ${fDur(t.flightMin)}`;
     } else els.flightNote.textContent = '';
   } catch (e) { els.flightNote.textContent = e.message; }
 
@@ -268,11 +267,8 @@ function updatePreview() {
 }
 
 function toInputQuiet(v) {
-  if (!state.from || !state.to || !v.dd || parseHM(v.dt) == null) return null;
-  if (v.am === 'a' && (!v.ad || parseHM(v.at) == null)) return null;
-  const durationMin = v.am === 'd' ? (Number(v.dh) || 0) * 60 + (Number(v.dm) || 0) : null;
-  if (v.am === 'd' && !durationMin) return null;
-  return { home: state.from, dest: state.to, depDate: v.dd, depTime: parseHM(v.dt), arrDate: v.am === 'a' ? v.ad : null, arrTime: v.am === 'a' ? parseHM(v.at) : null, durationMin };
+  if (!state.from || !state.to || !v.dd || parseHM(v.dt) == null || !v.ad || parseHM(v.at) == null) return null;
+  return { home: state.from, dest: state.to, depDate: v.dd, depTime: parseHM(v.dt), arrDate: v.ad, arrTime: parseHM(v.at), durationMin: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -970,7 +966,7 @@ function build({ scroll = true } = {}) {
   const v = readForm();
   const res = toInput(v);
   if (res.errors) {
-    if ($('#more-opts [aria-invalid]')) $('#more-opts').open = true; // e.g. a missing event date
+    if ($('#goal-opts [aria-invalid]')) $('#goal-opts').open = true; // e.g. a missing event date
     showError(res.errors[0]);
     return false;
   }
@@ -1067,6 +1063,9 @@ function resetPlan() {
   store.remove('meridian-last');
   try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
   els.form.reset();
+  state.extra = { ...EXTRA_DEFAULTS };
+  $('#goal-partial').hidden = true;
+  $('#goal-opts').open = false;
   state.from = null;
   state.to = null;
   els.fromInput.value = '';
@@ -1134,12 +1133,9 @@ function init() {
     if (a) setPlace('to', a); else { state.to = null; els.toInput.value = ''; }
     updatePreview();
   });
-  $$('input[name="arr-mode"], input[name="goal"]').forEach((r) => r.addEventListener('change', syncModes));
+  $$('input[name="trip"], input[name="goal"]').forEach((r) => r.addEventListener('change', syncModes));
+  $('input[name="goal"][value="event"]')?.addEventListener('change', () => { if (!els.evDate.value) els.evDate.focus(); });
   els.form.addEventListener('input', (e) => { if (!e.target.closest('.combo')) updatePreview(); });
-  els.form.addEventListener('change', (e) => {
-    if (e.target.name === 'prep') updatePreview();
-    updateOptsSummary();
-  });
   els.form.addEventListener('submit', (e) => { e.preventDefault(); build(); });
   $('#example-btn')?.addEventListener('click', fillExample);
   $('#share-btn')?.addEventListener('click', share);
@@ -1169,6 +1165,8 @@ function init() {
   $('#leg-add')?.addEventListener('click', () => {
     document.body.classList.add('editing');
     $('#planner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setRadio('trip', 'round');
+    syncModes();
     setTimeout(() => els.retDate.focus({ preventScroll: true }), 400);
   });
   $('#cancel-edit-btn')?.addEventListener('click', () => {
