@@ -5,6 +5,7 @@ import {
 } from './tz.js';
 import { buildPlan, chooseShift, norm12, resolveTimes, MELATONIN_DOSE } from './engine.js';
 import { buildIcs } from './ics.js';
+import { buildCsv } from './csv.js';
 import {
   $, $$, esc, icon, store, prefs, fTime, fD, fDiso, fRange, fBodyClock, fDur, fHours,
   placeLabel, shortName, fmtHM, hash, toast, setupTooltip, setupHeaderTools, setupCombo as comboBox,
@@ -1037,6 +1038,13 @@ function downloadIcs() {
   toast('Calendar file downloaded. Open it to add reminders.');
 }
 
+function downloadCsv() {
+  const plan = state.plan;
+  const text = buildCsv(plan, { shortName, fHours });
+  downloadText(text, `jet-lag-${shortName(plan.summary.home)}-${shortName(plan.summary.dest)}.csv`.replace(/\s+/g, '-').toLowerCase(), 'text/csv;charset=utf-8');
+  toast('Schedule downloaded as a CSV file.');
+}
+
 // ---------------------------------------------------------------------------
 // Example & defaults
 
@@ -1139,7 +1147,7 @@ function init() {
   els.form.addEventListener('submit', (e) => { e.preventDefault(); build(); });
   $('#example-btn')?.addEventListener('click', fillExample);
   $('#share-btn')?.addEventListener('click', share);
-  // "Save or share": print, calendar and link in one small menu
+  // "Save or share": print, calendar, CSV and link in one small menu
   const saveBtn = $('#save-toggle'); const saveList = $('#save-list');
   const setSave = (open, refocus) => {
     saveList.hidden = !open; saveBtn.setAttribute('aria-expanded', String(open));
@@ -1151,6 +1159,7 @@ function init() {
   $('#save-menu')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !saveList.hidden) setSave(false, true); });
   $('#save-menu')?.addEventListener('focusout', (e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setSave(false); });
   $('#ics-btn')?.addEventListener('click', downloadIcs);
+  $('#csv-btn')?.addEventListener('click', downloadCsv);
   ['#print-btn', '#print-btn-2'].forEach((id) => $(id)?.addEventListener('click', () => { fillPrintSheet(); window.print(); }));
   $('#reset-btn')?.addEventListener('click', () => {
     resetPlan();

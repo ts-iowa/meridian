@@ -1,10 +1,10 @@
 // Offline support. Network first, so new deploys show up right away, but with a short timeout so a
 // slow connection (plane or hotel Wi-Fi) falls back to the cached copy instead of hanging. Only
 // genuine responses from this site are cached, so a Wi-Fi sign-in page can't replace the app.
-const VERSION = 'meridian-v26';
+const VERSION = 'meridian-v27';
 const SHELL = [
   'index.html', 'shift/index.html', 'css/styles.css', 'js/common.js', 'js/ui.js', 'js/engine.js', 'js/tz.js', 'js/sun.js',
-  'js/cities.js', 'js/ics.js', 'js/shift-ui.js', 'js/shift-engine.js', 'js/shift-ics.js', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png',
+  'js/cities.js', 'js/ics.js', 'js/csv.js', 'js/shift-ui.js', 'js/shift-engine.js', 'js/shift-ics.js', 'manifest.webmanifest', 'icons/favicon.svg', 'icons/icon-192.png',
   'fonts/fraunces-latin.woff2', 'fonts/fraunces-latin-ext.woff2', 'fonts/inter-latin.woff2', 'fonts/inter-latin-ext.woff2',
 ];
 const TIMEOUT_MS = 3000;

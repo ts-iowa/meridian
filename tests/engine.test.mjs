@@ -5,6 +5,7 @@ import { cityById, CITIES, searchPlaces, placeById } from '../js/cities.js';
 import { offsetHours, zonedToUtc, localMinutes, localDateISO, addDaysISO, HOUR } from '../js/tz.js';
 import { sunTimes } from '../js/sun.js';
 import { buildIcs } from '../js/ics.js';
+import { buildCsv, csvField, CSV_COLUMNS } from '../js/csv.js';
 
 let passed = 0;
 const tests = [];
@@ -275,6 +276,36 @@ test('calendar export is valid iCalendar', () => {
   // the same plan exported again keeps the same event IDs, so calendars update instead of duplicating
   const again = buildIcs(p, { fT: (tz, t) => new Date(t).toISOString().slice(11, 16), shortName: (x) => x.name });
   assert.deepEqual(again.replace(/\r\n /g, '').split('\r\n').filter((l) => l.startsWith('UID:')), uids);
+});
+
+test('CSV export lists both legs with matching local and UTC times', () => {
+  const p = plan('chicago-united-states', 'tokyo-japan', '2026-10-10', '11:45', '2026-10-11', '14:55', { retDate: '2026-10-20', retTime: hm('17:00') });
+  const csv = buildCsv(p, { shortName: (x) => x.name });
+  assert.ok(csv.startsWith('﻿'), 'starts with a BOM so Excel reads UTF-8');
+  assert.ok(csv.endsWith('\r\n'));
+  const lines = csv.slice(1).trimEnd().split('\r\n');
+  assert.equal(lines[0], CSV_COLUMNS.join(','));
+  const rows = lines.slice(1).map((l) => {
+    const cells = l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, ''));
+    return Object.fromEntries(CSV_COLUMNS.map((c, i) => [c, cells[i]]));
+  });
+  assert.ok(rows.length > 20);
+  assert.ok(rows.some((r) => r.Leg.startsWith('Outbound')) && rows.some((r) => r.Leg.startsWith('Return')));
+  const flight = rows.find((r) => r.Activity === 'Flight');
+  assert.equal(flight['Start date'], '2026-10-10');
+  assert.equal(flight['Start time'], '11:45');
+  assert.equal(flight['Start time zone'], 'America/Chicago');
+  assert.equal(flight['End time'], '14:55');
+  assert.equal(flight['End time zone'], 'Asia/Tokyo');
+  for (const r of rows) {
+    // every local time is the UTC instant seen in its zone
+    const t = Date.parse(r['Start (UTC)']);
+    assert.equal(localDateISO(r['Start time zone'], t), r['Start date']);
+    assert.ok(['Sleep', 'Sleep on the plane', 'Seek bright light', 'Avoid bright light', 'Flight', 'Last caffeine', 'Melatonin (optional)'].includes(r.Activity), r.Activity);
+    if (r['End (UTC)']) assert.ok(Date.parse(r['End (UTC)']) > t, `${r.Activity} ends after it starts`);
+  }
+  assert.equal(csvField('=SUM(A1)'), '\'=SUM(A1)', 'formula-like text is neutralized');
+  assert.equal(csvField('a, "b"'), '"a, ""b"""');
 });
 
 test('melatonin dose wording is the same everywhere', () => {

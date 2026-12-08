@@ -20,7 +20,7 @@ Enter your route, flight times and usual sleep schedule. You get a day-by-day pl
 | **Real daylight** | Light windows are checked against computed sunrise and sunset at your location. You're told when you need a light box and when you need sunglasses |
 | **Flight plan** | In-flight sleep and wake windows lined up with destination night |
 | **"Right now" panel** | Open it mid-trip to see what to do at this moment and what's next |
-| **Take it with you** | Calendar export (.ics) with reminders, a share link (the whole trip is in the URL), print/PDF, and offline use as an installable web app |
+| **Take it with you** | Calendar export (.ics) with reminders, a CSV export of the schedule for spreadsheets and other apps, a share link (the whole trip is in the URL), print/PDF, and offline use as an installable web app |
 | **Private** | Everything is computed in the browser. No accounts, no tracking, no third-party requests (fonts are self-hosted) |
 
 ### The model (CDC / AASM aligned)
@@ -69,6 +69,7 @@ js/sun.js               sunrise/sunset calculation
 js/cities.js            ~300 cities with time zones, coordinates and airport codes
 js/ics.js               calendar export (jet lag)
 js/shift-ics.js         calendar export (shift work)
+js/csv.js               CSV export of the schedule (jet lag)
 js/ui.js                jet lag page: form, rendering, share link, "right now" panel
 js/shift-ui.js          shift work page: roster editor, rendering, share link, "right now" panel
 sw.js, manifest.webmanifest   offline support / installable app
