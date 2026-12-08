@@ -55,7 +55,7 @@ export function buildCsv(plan, { shortName, fHours = (h) => `${Math.abs(h)} h` }
 
     add('Flight', leg.depUtc, leg.arrUtc, `Switch to ${shortName(leg.dest)} time on board. Water, little alcohol.`, leg.origin.tz, leg.dest.tz);
     for (const s of leg.sleeps) {
-      if (s.end <= leg.planStart || s.start > limit) continue;
+      if (s.end < leg.planStart || s.start > limit) continue; // the plan opens with the first wake-up
       add('Sleep', s.start, s.end, shiftText(s.shiftH));
     }
     for (const s of leg.flightSleeps) add('Sleep on the plane', s.start, s.end, 'Eye mask and earplugs.');
